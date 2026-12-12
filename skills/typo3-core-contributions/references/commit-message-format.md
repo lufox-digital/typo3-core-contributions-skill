@@ -493,13 +493,13 @@ Use `scripts/validate-commit-message.py`:
 
 ```bash
 # Validate last commit
-./scripts/validate-commit-message.py
+PY=$(env -u VIRTUAL_ENV -u CONDA_PREFIX uv python find --system --directory "${CLAUDE_SKILL_DIR}" ">=3.11") && env -u VIRTUAL_ENV -u CONDA_PREFIX uv run --python "$PY" "${CLAUDE_SKILL_DIR}/scripts/validate-commit-message.py"
 
 # Validate specific file
-./scripts/validate-commit-message.py --file commit-msg.txt
+PY=$(env -u VIRTUAL_ENV -u CONDA_PREFIX uv python find --system --directory "${CLAUDE_SKILL_DIR}" ">=3.11") && env -u VIRTUAL_ENV -u CONDA_PREFIX uv run --python "$PY" "${CLAUDE_SKILL_DIR}/scripts/validate-commit-message.py" --file commit-msg.txt
 
 # Strict mode (warnings as errors)
-./scripts/validate-commit-message.py --strict
+PY=$(env -u VIRTUAL_ENV -u CONDA_PREFIX uv python find --system --directory "${CLAUDE_SKILL_DIR}" ">=3.11") && env -u VIRTUAL_ENV -u CONDA_PREFIX uv run --python "$PY" "${CLAUDE_SKILL_DIR}/scripts/validate-commit-message.py" --strict
 ```
 
 ### Generation
@@ -508,10 +508,10 @@ Use `scripts/create-commit-message.py`:
 
 ```bash
 # Interactive generator
-./scripts/create-commit-message.py --issue 105737 --type BUGFIX
+PY=$(env -u VIRTUAL_ENV -u CONDA_PREFIX uv python find --system --directory "${CLAUDE_SKILL_DIR}" ">=3.11") && env -u VIRTUAL_ENV -u CONDA_PREFIX uv run --python "$PY" "${CLAUDE_SKILL_DIR}/scripts/create-commit-message.py" --issue 105737 --type BUGFIX
 
 # With breaking change
-./scripts/create-commit-message.py --issue 98765 --type FEATURE --breaking
+PY=$(env -u VIRTUAL_ENV -u CONDA_PREFIX uv python find --system --directory "${CLAUDE_SKILL_DIR}" ">=3.11") && env -u VIRTUAL_ENV -u CONDA_PREFIX uv run --python "$PY" "${CLAUDE_SKILL_DIR}/scripts/create-commit-message.py" --issue 98765 --type FEATURE --breaking
 ```
 
 ### Template

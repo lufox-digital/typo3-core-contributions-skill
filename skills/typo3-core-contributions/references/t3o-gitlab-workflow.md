@@ -45,7 +45,7 @@ file keeps the old one, and the script reads the file.
 ```bash
 # pass through from wherever you keep it; nothing is written to disk
 export GIT_TYPO3_ORG_TOKEN="$(your-secret-store read .../git.typo3.org)"
-uv run scripts/t3o-gitlab.py access services/t3o-sites/common/t3olayout
+PY=$(env -u VIRTUAL_ENV -u CONDA_PREFIX uv python find --system --directory "${CLAUDE_SKILL_DIR}" ">=3.11") && env -u VIRTUAL_ENV -u CONDA_PREFIX uv run --python "$PY" "${CLAUDE_SKILL_DIR}/scripts/t3o-gitlab.py" access services/t3o-sites/common/t3olayout
 
 # the same token against the raw API
 curl -sS -H "PRIVATE-TOKEN: $GIT_TYPO3_ORG_TOKEN" \
@@ -205,7 +205,7 @@ against `git.typo3.org`.
 ## Check your access level before planning anything
 
 ```bash
-uv run "${CLAUDE_SKILL_DIR}/scripts/t3o-gitlab.py" access services/t3o-sites/extensions.typo3.org/ter
+PY=$(env -u VIRTUAL_ENV -u CONDA_PREFIX uv python find --system --directory "${CLAUDE_SKILL_DIR}" ">=3.11") && env -u VIRTUAL_ENV -u CONDA_PREFIX uv run --python "$PY" "${CLAUDE_SKILL_DIR}/scripts/t3o-gitlab.py" access services/t3o-sites/extensions.typo3.org/ter
 ```
 
 `permissions.project_access.access_level` decides which plan is even possible:
@@ -931,7 +931,7 @@ with the identical byte size is the tell. A plain `curl` user agent passes
 through to the origin, as does `Chrome-Lighthouse`.
 
 ```bash
-uv run "${CLAUDE_SKILL_DIR}/scripts/t3o-gitlab.py" probe https://extensions.typo3.org/
+PY=$(env -u VIRTUAL_ENV -u CONDA_PREFIX uv python find --system --directory "${CLAUDE_SKILL_DIR}" ">=3.11") && env -u VIRTUAL_ENV -u CONDA_PREFIX uv run --python "$PY" "${CLAUDE_SKILL_DIR}/scripts/t3o-gitlab.py" probe https://extensions.typo3.org/
 ```
 
 Do not conclude that a crawler is blocked because a `Googlebot` user agent gets
