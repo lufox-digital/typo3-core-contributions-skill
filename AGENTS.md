@@ -31,7 +31,6 @@
 │       └── verify-prerequisites.sh
 ├── .github/workflows/                   # CI workflows
 ├── assets/                              # Images and diagrams
-├── Build/                               # Build tooling
 ├── evals/                               # Skill evaluations
 ├── tests/                               # Offline tests for the scripts
 ├── docs/                                # Architecture and plans
