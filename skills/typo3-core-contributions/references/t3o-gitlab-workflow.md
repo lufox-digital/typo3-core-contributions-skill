@@ -202,6 +202,32 @@ services, middleware), `extensions/ter_fe2` the domain model and
 the source of a TYPO3 service is not available, run the request with `-L`
 against `git.typo3.org`.
 
+### Finding the repository behind a TYPO3 host
+
+The project list does not map hosts to repositories, and two searches look
+like answers when they are not (measured 2026-12-20):
+
+- Instance-wide blob search (`/search?scope=blobs`) answers
+  `Scope supported only with advanced search or exact code search`, also
+  with a token. Search per project instead:
+  `/projects/<id>/search?scope=blobs&search=<term>`, with the token.
+- List the projects of a group with
+  `/groups/services%2Ft3o-sites/projects?include_subgroups=true&per_page=100`.
+  Projects outside `services/t3o-sites` (`services/forge.typo3.org`,
+  `services/review.typo3.org`, `server/*`) need the plain
+  `/projects?per_page=100` list, paginated.
+
+Not every host's files live on git.typo3.org:
+
+- typo3.community content, `security.txt` included, lives in the GitHub
+  repository `TYPO3GmbH/content-typo3-universe`. Issues are disabled
+  there, so a pull request from a fork is the only channel.
+- get.typo3.org lives in the GitHub repository `TYPO3/get.typo3.org`.
+- A request that concerns hosting across several hosts (redirects, headers,
+  TLS, `security.txt`) goes to the server team's tracker `server/team`.
+  Earlier security-header and TLS issues are filed there. Without
+  membership you can create issues there, but not push.
+
 ## Check your access level before planning anything
 
 ```bash
