@@ -39,7 +39,7 @@ Check the finding against the sections *General rules* and *TYPO3 Core*, *Extens
 
 Look for an existing advisory first: `https://packagist.org/api/security-advisories/?packages[]=<vendor/package>` and the TYPO3-EXT-SA list. Compare the advisory's affected range with the version you hold. An advisory for another defect in the same extension does not cover yours.
 
-**State the affected version precisely.** The rules put development branches out of scope under supported TYPO3 versions; they do not say whether an extension's own development branch (Composer `dev-master`, `vN.x-dev`) counts. When the flaw lives only in such a branch and no tagged release carries it, say so, name the branch and the exact commit, and give the case to the human reporter, who decides between the Security Team and the extension maintainer. For a tagged release, name the version and the exact commit, and name which other supported release is *not* affected.
+**State the affected version precisely.** The rules put development branches out of scope under supported TYPO3 versions; they do not say whether an extension's own development branch (Composer `dev-master`, `vN.x-dev`) counts. When the flaw lives only in such a branch and no tagged release carries it, say so, name the branch and the exact commit, and give the case to the human reporter, who decides between the Security Team and the extension maintainer. For a tagged release, name the version and the exact commit, and name which other supported release is *not* affected, or state that every supported release is affected.
 
 ## The package
 

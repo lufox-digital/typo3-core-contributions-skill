@@ -228,7 +228,8 @@ Not every host's files live on git.typo3.org:
   updated file, headers, TLS) goes to the server team's tracker
   `server/team`, also for `security.txt`. Earlier security-header and TLS
   issues are filed there. Without membership you can create issues there,
-  but not push.
+  but not push. A vulnerability of a host is never filed there, because an
+  issue makes it public: follow `security-report.md` instead.
 
 ## Check your access level before planning anything
 
