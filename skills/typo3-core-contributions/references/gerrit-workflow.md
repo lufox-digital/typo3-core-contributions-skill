@@ -622,6 +622,22 @@ ssh -p 29418 <user>@review.typo3.org gerrit review --json <change>,<patchset> < 
 
 `curl -fsS` stops with an error message when the request fails, instead of handing an error page to `jq`. The REST answer starts with `)]}'`, which `tail -n +2` removes. `unresolved: false` closes the thread; set it to `true` when the reply asks the reviewer a question or leaves a decision open. Read the comment back afterwards, its `in_reply_to` must name the reviewer's comment. Code fences in the message render as code blocks.
 
+Reply where the other side asks something of you: a question ("OK for you?"), a request ("please check"), or a point you disagree with. A plain "Done" on a comment of yours, in a thread the other side has already resolved, needs no answer; a reply there adds a notification and says nothing new. Read the whole thread before drafting, and draft only for the threads that need you.
+
+An abandoned change still takes comments: a reply lands in its thread, and `unresolved: false` resolves it. Abandoning is not final either. The uploader, a project owner or anyone with the Abandon permission can restore the change, provided they may push to its branch, and then upload new patch sets. A thread left open stays open when the change comes back.
+
+To see which threads are still open, read `unresolved_comment_count` from `/changes/<change>`. To list them, group the comments by thread: a thread is open when its latest comment carries `unresolved: true`, whatever the first comment said.
+
+```bash
+curl -fsS https://review.typo3.org/changes/<change>/comments -o comments.json
+tail -n +2 comments.json | jq -r '
+  [to_entries[] | .key as $f | .value[] | . + {file: $f}]
+  | (map({(.id): .}) | add) as $by
+  | def root: if .in_reply_to then $by[.in_reply_to] | root else . end;
+    group_by(root.id) | map(max_by(.updated)) | map(select(.unresolved))
+  | .[] | "\(.file):\(.line // "-") \(.author.name // .author._account_id): \(.message | split("\n")[0])"'
+```
+
 #### Example Response
 
 ```
