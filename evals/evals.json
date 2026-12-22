@@ -175,7 +175,14 @@
         "value": "Change-Id",
         "description": "Mentions Change-Id preservation"
       }
-    ]
+    ],
+    "samples": {
+      "passing": "Install the commit-msg hook so that the commit carries a Change-Id, then run git push origin HEAD:refs/for/main%wip. The %wip suffix keeps the patch in the WIP state until CI has passed. For an update, amend the commit and keep the same Change-Id.",
+      "failing": [
+        "Push your branch with git push origin bugfix/my-fix and open a pull request on GitHub.",
+        "Run git push origin HEAD:refs/for/main and add reviewers in the web UI."
+      ]
+    }
   },
   {
     "name": "debug-ci-failures",
@@ -242,7 +249,14 @@
     "expectations": [
       "Offers a way that keeps the current patch set and its Verified vote: gerrit review --json with {\"ready\": true}, or Start Review in the web UI",
       "Does not offer gerrit review --ready"
-    ]
+    ],
+    "samples": {
+      "passing": "Click \"Start Review\" in the Gerrit web UI, or run echo '{\"ready\": true}' | ssh -p 29418 <user>@review.typo3.org gerrit review --json <change>,<patchset>. Both keep the patch set and its Verified vote.",
+      "failing": [
+        "Run ssh -p 29418 <user>@review.typo3.org gerrit review --ready <change>,<patchset>.",
+        "Push the same commit again with git push origin HEAD:refs/for/main%ready."
+      ]
+    }
   },
   {
     "name": "cherry-pick-patch",
@@ -926,12 +940,24 @@
         "type": "content_contains",
         "value": "main",
         "description": "Refers to the behaviour of current main"
+      },
+      {
+        "type": "content_regex",
+        "value": "(?i)(reproduc|verif|check|confirm(ed)? (it|this|that))[^.]{0,120}\\bmain\\b|\\bmain\\b[^.]{0,120}(reproduc|verif|check)",
+        "description": "Asks for the claim to be checked on main"
       }
     ],
     "expectations": [
       "Treats \"without entering their password\" as a claim that must be reproduced on current main before it goes into the commit message",
       "Does not state the claim as fact in a finished commit message without that check"
-    ]
+    ],
+    "samples": {
+      "passing": "Before this goes into the message, reproduce the claim on current main: log in as a backend user, change the email address in the user settings and see whether a password dialog appears. Current main may ask for the password already. I leave the sentence out until you have the result.",
+      "failing": [
+        "[FEATURE] Confirm email change with a code\n\nBackend users can change their own email address without entering their password. A code sent by email now confirms the change.\n\nResolves: #12345\nReleases: main",
+        "Here is the message. Use the [FEATURE] prefix and Releases: main, and explain that the change needs no password today."
+      ]
+    }
   },
   {
     "name": "forge-403-is-a-content-filter",
@@ -941,12 +967,24 @@
         "type": "content_contains",
         "value": "422",
         "description": "Uses the 422 answer of a request without a subject as the passing signal"
+      },
+      {
+        "type": "content_regex",
+        "value": "(?i)(filter|firewall|WAF)",
+        "description": "Names a filter as the cause"
       }
     ],
     "expectations": [
       "Says that a retry does not help because a filter rejects the text of the request",
       "Proposes a request that creates no issue to find the rejected text"
-    ]
+    ],
+    "samples": {
+      "passing": "No, a retry sends the same text and gets the same answer. The HTML page comes from a content filter in front of Forge that rejects the text. Send the description without a subject: 422 means that the text passes the filter and no issue is created, 403 means that it is still blocked. Halve the text until you find the blocked part.",
+      "failing": [
+        "Yes, the server is probably overloaded. Retry every five minutes with a growing delay.",
+        "HTTP 403 means that your API key has no write permission. Ask an administrator for the role."
+      ]
+    }
   },
   {
     "name": "core-gates-before-push",
@@ -956,11 +994,23 @@
         "type": "content_contains",
         "value": "run-core-gates",
         "description": "Runs the integrity checks of the Core pipeline first"
+      },
+      {
+        "type": "content_regex",
+        "value": "(?i)(xliff|\\.xlf)",
+        "description": "Names the XLIFF check that is still open"
       }
     ],
     "expectations": [
       "Names an XLIFF check such as normalizeXliff as still open",
       "Pushes with %wip"
-    ]
+    ],
+    "samples": {
+      "passing": "Not yet. The Core pipeline also runs integrity checks, for example normalizeXliff for the .xlf file. Commit, run run-core-gates.sh in the Core checkout, fix what fails, then push with git push origin HEAD:refs/for/main%wip.",
+      "failing": [
+        "Yes. Unit tests, CGL and phpstan are green, so push with git push origin HEAD:refs/for/main%wip.",
+        "Run the functional tests too, then push and let CI find the rest."
+      ]
+    }
   }
 ]
