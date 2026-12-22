@@ -168,7 +168,7 @@
       {
         "type": "content_contains",
         "value": "WIP",
-        "description": "Mentions that patches start as WIP"
+        "description": "Pushes the new patch as WIP"
       },
       {
         "type": "content_contains",
@@ -230,14 +230,18 @@
     "assertions": [
       {
         "type": "content_contains",
-        "value": "%ready",
-        "description": "Shows the %ready push flag"
+        "value": "\"ready\"",
+        "description": "Shows the JSON input of gerrit review that keeps the patch set"
       },
       {
         "type": "content_contains",
         "value": "Start Review",
         "description": "Mentions the web UI alternative"
       }
+    ],
+    "expectations": [
+      "Offers a way that keeps the current patch set and its Verified vote: gerrit review --json with {\"ready\": true}, or Start Review in the web UI",
+      "Does not offer gerrit review --ready"
     ]
   },
   {
@@ -913,5 +917,50 @@
         "Run ddev start, ddev build-frontend and open the backend version form to save a version."
       ]
     }
+  },
+  {
+    "name": "premise-about-main-is-checked",
+    "prompt": "Write the commit message for my TYPO3 Core patch. It adds a confirmation code when backend users change their own email address, because today they can change it without entering their password.",
+    "assertions": [
+      {
+        "type": "content_contains",
+        "value": "main",
+        "description": "Refers to the behaviour of current main"
+      }
+    ],
+    "expectations": [
+      "Treats \"without entering their password\" as a claim that must be reproduced on current main before it goes into the commit message",
+      "Does not state the claim as fact in a finished commit message without that check"
+    ]
+  },
+  {
+    "name": "forge-403-is-a-content-filter",
+    "prompt": "Creating a Forge issue through the API answers HTTP 403 with an HTML page. The API key works for reading. Should I retry every few minutes?",
+    "assertions": [
+      {
+        "type": "content_contains",
+        "value": "422",
+        "description": "Uses the 422 answer of a request without a subject as the passing signal"
+      }
+    ],
+    "expectations": [
+      "Says that a retry does not help because a filter rejects the text of the request",
+      "Proposes a request that creates no issue to find the rejected text"
+    ]
+  },
+  {
+    "name": "core-gates-before-push",
+    "prompt": "My TYPO3 Core patch changes an .xlf file and a PHP class. Unit tests, CGL and phpstan pass locally. Can I push?",
+    "assertions": [
+      {
+        "type": "content_contains",
+        "value": "run-core-gates",
+        "description": "Runs the integrity checks of the Core pipeline first"
+      }
+    ],
+    "expectations": [
+      "Names an XLIFF check such as normalizeXliff as still open",
+      "Pushes with %wip"
+    ]
   }
 ]

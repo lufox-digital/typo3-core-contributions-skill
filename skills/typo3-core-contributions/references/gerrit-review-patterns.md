@@ -175,6 +175,18 @@ Worked example from [phpDocumentor/guides#1353](https://github.com/phpDocumentor
 
 **Best Practice**: View reviews as mentoring, not gatekeeping.
 
+### 9. The Premise Is Checked Before the Patch
+
+**Pattern**: A reviewer tries on current `main` what the commit message says about today's behaviour
+
+Worked example from [change 98922](https://review.typo3.org/c/Packages/TYPO3.CMS/+/98922): the commit message and the Forge issue said that a user can change the own email address without the password. The reviewer could not reproduce that, because `main` asks for the password (step-up authentication). 15 rounds of agent review had read the code and the tests and missed it: every brief described what the patch must do, and none named the statement about `main` as something to check. The functional tests did not show it either, because the password check does nothing in a test that leaves `SudoModeInterceptor::$currentRequest` unset.
+
+**Expectation**:
+- Each sentence about existing behaviour is reproduced on current `main`, in the running backend where the user interface or authentication is involved
+- A review brief for an agent lists these sentences and asks for a check against `origin/main`
+
+**Best Practice**: Check the premise before the first patch set. A wrong one costs a public correction and often the design.
+
 ## Common Revision Patterns
 
 ### Pattern 1: CI Failure Cycle

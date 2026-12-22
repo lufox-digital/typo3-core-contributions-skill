@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
+# SPDX-FileCopyrightText: Lufox Digital GmbH
+#
+# tests/core-gates.sh — run-core-gates.sh against a small repository that has
+# the layout of a TYPO3 Core checkout and a stub runTests.sh.
+
+set -uo pipefail
+
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+GATES="$(cd "$HERE/.." && pwd)/skills/typo3-core-contributions/scripts/run-core-gates.sh"
+WORK="$(mktemp -d)"
+trap 'rm -rf "$WORK"' EXIT
+export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null TMPDIR="$WORK"
+
+fail=0
+check() { # check <name> <expected> <actual>
+    if [ "$2" = "$3" ]; then echo "  ok   $1"; else echo "  FAIL $1: expected '$2', got '$3'"; fail=1; fi
+}
+
+core="$WORK/core"
+mkdir -p "$core/Build/gitlab-ci/pre-merge" "$core/Build/Scripts"
+cat >"$core/Build/gitlab-ci/pre-merge/integrity.yml" <<'YML'
+cgl pre-merge:
+  script:
+    - Build/Scripts/runTests.sh -s composerInstall -p 8.5
+    - Build/Scripts/runTests.sh -s cglGit -n -p 8.5
+integration pre-merge:
+  script:
+    - Build/Scripts/runTests.sh -s composerValidate -p 8.5
+    - Build/Scripts/runTests.sh -s composerInstall -p 8.5
+    - Build/Scripts/runTests.sh -s normalizeXliff -n -p 8.5
+    - Build/Scripts/runTests.sh -s lintHtml
+phpstan pre-merge:
+  script:
+    - Build/Scripts/runTests.sh -s phpstan -p 8.5  -- --no-progress
+YML
+cat >"$core/Build/Scripts/runTests.sh" <<'STUB'
+#!/usr/bin/env bash
+printf '%s|' "$@" >>"$CALLS"; echo >>"$CALLS"
+for a in "$@"; do [ "$a" != "${FAIL_SUITE:-none}" ] || exit 1; done
+STUB
+chmod +x "$core/Build/Scripts/runTests.sh"
+export CALLS="$WORK/calls"
+g() { git -C "$core" -c user.name=t -c user.email=t@example.org -c commit.gpgsign=false "$@" >/dev/null; }
+printf 'vendor/\n' >"$core/.gitignore"
+g init -q -b main && g add . && g commit -m base
+echo x >"$core/a.php" && g add . && g commit -m php
+
+: >"$CALLS"
+out="$(bash "$GATES" --list "$core")"
+check "--list exits 0" 0 "$?"
+check "--list runs nothing" "" "$(cat "$CALLS")"
+check "--list names a skipped check" 1 "$(grep -c '^skip  -s composerValidate' <<<"$out")"
+
+out="$(bash "$GATES" -b docker "$core")"
+check "all checks pass" 0 "$?"
+check "installs the packages first, once, then runs each needed check" \
+    "-b|docker|-s|composerInstall|-p|8.5|
+-b|docker|-s|cglGit|-n|-p|8.5|
+-b|docker|-s|normalizeXliff|-n|-p|8.5|
+-b|docker|-s|phpstan|-p|8.5|--|--no-progress|" "$(cat "$CALLS")"
+
+mkdir "$core/vendor"
+: >"$CALLS"
+FAIL_SUITE=normalizeXliff bash "$GATES" "$core" >"$WORK/out"
+check "a failing check exits 1" 1 "$?"
+check "the failing check is named" 1 "$(grep -c '^FAIL  -s normalizeXliff' "$WORK/out")"
+check "the checks after it still run" 1 "$(grep -c phpstan "$CALLS")"
+check "installs again although vendor exists" 1 "$(grep -c composerInstall "$CALLS")"
+
+: >"$CALLS"
+echo note >"$core/notes.txt"
+bash "$GATES" "$core" >/dev/null 2>"$WORK/err"
+check "an untracked file stops the run with exit 2" 2 "$?"
+check "nothing ran" "" "$(cat "$CALLS")"
+check "the file is named" 1 "$(grep -c 'notes.txt' "$WORK/err")"
+rm "$core/notes.txt"
+
+echo '<p/>' >"$core/a.html" && g add a.html && g commit -m html
+check "an HTML change needs lintHtml" 1 "$(bash "$GATES" --list "$core" | grep -c '^run   -s lintHtml')"
+check "--all skips nothing" 0 "$(bash "$GATES" --all --list "$core" | grep -c '^skip')"
+
+bash "$GATES" "$WORK" >/dev/null 2>&1
+check "a directory that is no Core checkout exits 2" 2 "$?"
+
+exit "$fail"

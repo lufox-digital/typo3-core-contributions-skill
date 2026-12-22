@@ -81,11 +81,11 @@ After submission, Gerrit automatically runs tests:
 - ❌ Red X: Tests failed
 - ⏳ Clock: Tests running
 
-### IMPORTANT: New Patches Start in "Work in Progress" State
+### IMPORTANT: Push New Patches as "Work in Progress"
 
-**By default, newly submitted patches are marked as WIP (Work in Progress)**. This means:
+A plain push to `refs/for/main` is open for review at once. **Push a new patch with `%wip`** and mark it ready later. For a WIP patch this holds:
 
-1. ⚠️ **Not visible to reviewers** - Core team won't see your patch for review
+1. ⚠️ **Not offered for review** - Core team won't see your patch in their review lists
 2. ✅ **CI tests still run** - You get test feedback immediately
 3. 🔍 **You must verify yourself first** - Check all CI jobs before requesting review
 4. ✅ **You must manually mark as ready** - Change state to "Ready for Review" when done
@@ -94,7 +94,7 @@ After submission, Gerrit automatically runs tests:
 
 ```bash
 # 1. Push your patch
-git push origin HEAD:refs/for/main
+git push origin HEAD:refs/for/main%wip
 
 # 2. Note the review URL from output
 # https://review.typo3.org/c/Packages/TYPO3.CMS/+/12345 [WIP]
@@ -110,27 +110,30 @@ git push origin HEAD:refs/for/main
 
 # 5. Once all tests pass, mark as ready for review
 #
-# Option A: Remove WIP via command line (empty push)
-git commit --amend --allow-empty --no-edit
-git push origin HEAD:refs/for/main%ready
+# Option A: Remove WIP on the current patch set. The Verified vote stays.
+echo '{"ready": true}' | ssh -p 29418 <user>@review.typo3.org gerrit review --json 12345,1
 
 # Option B: Remove WIP via web UI
 # a. Open review URL: https://review.typo3.org/c/Packages/TYPO3.CMS/+/XXXXX
 # b. Click "Start Review" button (top right area, near your avatar)
 #
+# Option C: Remove WIP with a new patch set
+git commit --amend --allow-empty --no-edit
+git push origin HEAD:refs/for/main%ready
+#
 # Notes:
 # - %ready removes WIP state only on a push that creates a new patch set.
 #   Pushing the commit Gerrit already has is rejected with
-#   "(no new changes)" and the change stays WIP. The amend in Option A
+#   "(no new changes)" and the change stays WIP. The amend in Option C
 #   gives the commit a new hash; if main has moved, a rebase does the same
 #   and is the cleaner reason for a new patch set.
 # - core-ci's Verified vote is copied only to a patch set Gerrit classes as
 #   NO_CHANGE (same tree, parent and message), which the empty amend is.
 #   The copied vote is the old CI result, not a new one. A rebase makes the
-#   vote outdated, and CI has to vote again. Option B keeps the current
-#   patch set.
+#   vote outdated, and CI has to vote again. Options A and B keep the
+#   current patch set.
 # - %wip flag sets WIP state: git push origin HEAD:refs/for/main%wip
-# - SSH 'gerrit review' command does NOT support WIP flags (use git push flags instead)
+# - 'gerrit review' has no --ready and no --wip option; --json is the way in
 ```
 
 ### Investigating CI Failures (CRITICAL!)
@@ -607,7 +610,7 @@ git push origin HEAD:refs/for/main
 - Thank reviewers
 - Click **Send**
 
-From the command line, the SSH `gerrit review` command takes a `ReviewInput` as JSON on stdin. With `in_reply_to` the comment lands in the reviewer's thread instead of as a separate change message. A patchset-level comment sits under the key `/PATCHSET_LEVEL`; read its `id` first:
+From the command line, the SSH `gerrit review` command takes a `ReviewInput` as JSON on stdin. With `in_reply_to` the comment lands in the reviewer's thread instead of as a separate change message. A patchset-level comment sits under the key `/PATCHSET_LEVEL`, an inline comment under its file path. `scripts/gerrit-status.sh <change>` prints file, patch set and `id` of each comment that waits for an answer. For a patchset-level comment by hand:
 
 ```bash
 curl -fsS https://review.typo3.org/changes/<change>/comments -o comments.json &&
@@ -620,7 +623,7 @@ jq -n --rawfile m reply.md \
 ssh -p 29418 <user>@review.typo3.org gerrit review --json <change>,<patchset> < review.json
 ```
 
-`curl -fsS` exits with an error message when the request fails, instead of writing an error page for `jq`; the `&&` keeps `jq` from reading a `comments.json` left by an earlier run. The REST answer starts with `)]}'`, which `tail -n +2` removes. `unresolved: false` closes the thread; set it to `true` when the reply asks the reviewer a question or leaves a decision open. Read the comment back afterwards, its `in_reply_to` must name the reviewer's comment. Code fences in the message render as code blocks.
+`curl -fsS` exits with an error message when the request fails, instead of writing an error page for `jq`; the `&&` keeps `jq` from reading a `comments.json` left by an earlier run. The REST answer starts with `)]}'`, which `tail -n +2` removes. `unresolved: false` closes the thread; set it to `true` when the reply asks the reviewer a question or leaves a decision open. For an inline comment replace `/PATCHSET_LEVEL` by the file path, add `line: <line>`, and send the review to the patch set that the script prints for the comment, not to the current one: the file or the line can be gone there. Without `line` Gerrit stores a file comment, which the web UI can show as a thread of its own. Leave `line` out when the script prints none. Read the comment back afterwards, its `in_reply_to` must name the reviewer's comment. Code fences in the message render as code blocks.
 
 Reply where the other side asks something of you: a question ("OK for you?"), a request ("please check"), or a point you disagree with. A plain "Done" on a comment of yours, in a thread the other side has already resolved, needs no answer; a reply there adds a notification and says nothing new. Read the whole thread before drafting, and draft only for the threads that need you.
 
@@ -834,7 +837,7 @@ Or on Gerrit web UI: **More** → **Mark as Work In Progress**
 - Want CI test results before review
 - Demonstrating proof of concept
 
-**Remove WIP**: **More** → **Start Review**
+**Remove WIP**: **More** → **Start Review**, or `gerrit review --json` with `{"ready": true}` over SSH (see [Push New Patches as "Work in Progress"](#important-push-new-patches-as-work-in-progress))
 
 ### Private Changes
 

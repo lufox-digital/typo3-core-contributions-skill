@@ -342,27 +342,23 @@ Subject too long, wrong type, missing footer — all fixed with
 
 ## WIP state
 
-**Every new patch is WIP, and reviewers cannot see WIP patches.** This is the
-reason a patch with green CI can sit for days with no feedback: nobody has seen
-it. Marking it ready is a step you take, not one that happens.
+**A patch pushed with `%wip` is not offered to reviewers.** This is a reason
+why a patch with green CI can sit for days with no feedback: nobody has seen
+it. Marking it ready is a step you take, not one that happens. CI also votes on
+WIP patches.
 
 ```bash
-git push origin HEAD:refs/for/main%ready    # with your changes
-git commit --amend --allow-empty --no-edit  # nothing to change? empty patchset
-git push origin HEAD:refs/for/main%ready
-git push origin HEAD:refs/for/main%wip      # deliberately back to WIP
+# nothing to change: the patch set and its Verified vote stay
+echo '{"ready": true}' | ssh -p 29418 <user>@review.typo3.org gerrit review --json 12345,1
+git push origin HEAD:refs/for/main%ready    # together with your changes
+git push origin HEAD:refs/for/main%wip      # new patch set, back to WIP
 ```
 
 The web UI does the same through "Start Review" in the ⋮ menu.
 
-What does **not** work, having been tried: the SSH `gerrit review` command has no
-WIP flags at all.
-
-```bash
-# both are rejected
-ssh -p 29418 user@review.typo3.org gerrit review --ready 12345,1
-ssh -p 29418 user@review.typo3.org gerrit review --wip 12345,1
-```
+`gerrit review` has no `--ready` and no `--wip` option, both are rejected; the
+state goes in as JSON. The call prints nothing when it succeeds, so read the
+state back: `scripts/gerrit-status.sh 12345`.
 
 Fix the CI before marking ready — a reviewer's first look at a red patch is a
 wasted one.
@@ -373,7 +369,9 @@ wasted one.
 - One commit per patch, with its `Change-Id`
 - Rebased on current `main`
 - `git diff --cached --name-only | grep composer.lock` comes back empty
-- `./Build/Scripts/runTests.sh -s unit` and `-s phpstan` pass locally
+- `./Build/Scripts/runTests.sh -s unit` passes locally
+- `scripts/run-core-gates.sh` passes: the integrity checks of the Core pipeline,
+  read from the checkout, for example phpstan, CGL, `normalizeXliff`, `checkRst`
 
 ## Quick diagnostics
 

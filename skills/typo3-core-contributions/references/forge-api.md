@@ -310,6 +310,18 @@ curl -X POST \
 
 **Solution**: Check API key is correct and has permissions
 
+**403 with an HTML page (`<title>HTTP 403 Forbidden</title>`) on POST**: a filter in front of Forge rejects the text of the request. It is no outage and no permission problem, so a retry gets the same answer. On 2026-12-20 a 5-minute retry loop ran for 70 minutes on such a request, while Forge worked for everyone else.
+
+**Solution**: find the text that trips the filter, with requests that create nothing. Without a subject, Redmine refuses the issue: 422 `Subject cannot be blank` means the text passed the filter, 403 means it did not.
+
+```bash
+jq -n --rawfile d description.txt '{issue: {project_id: "typo3cms-core", tracker_id: 2, description: $d}}' > probe.json
+curl -sS -o /dev/null -w '%{http_code}\n' -K <(printf 'user = "%s:x"\n' "$FORGE_API_KEY") \
+  -H 'Content-Type: application/json' -X POST --data-binary @probe.json https://forge.typo3.org/issues.json
+```
+
+Halve the description until the 403 is gone, then reword that part. First suspect: PHP code such as `$GLOBALS['TYPO3_CONF_VARS']['BE']['optionName']`. The description of 2026-12-20 passed after it named the option in words ("option optionName in the BE section of the system configuration"); other sentences changed in the same edit, so the exact trigger is not proven.
+
 ### Validation
 
 Before creating issue, validate:

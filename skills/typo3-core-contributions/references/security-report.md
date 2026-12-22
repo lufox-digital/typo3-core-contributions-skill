@@ -57,3 +57,7 @@ Build for a reader who has nothing but the archive. The covering e-mail carries 
 ## The covering e-mail
 
 Keep the e-mail body short. The team triages many reports and decides fast, and a long, exhaustive body reads as AI-generated filler that works against the report. Put the mechanism, the impact, the CVSS score, the affected versions and a one-line workaround in a few short paragraphs; move every detail — the full write-up, the reproduction, the permalinks, the patch descriptions and the test evidence — into the attached files, and do not restate the attachment in the body. Leave out anything the reader does not need in order to act: your own fork, an unpublished advisory of your own, or a credit instruction stay out of the body unless the policy asks for them.
+
+## After sending: watch for the answer
+
+The answer comes by e-mail, and it can release work that waits for it: a low rating can mean "publish the fix yourself as a public Forge issue and Gerrit change". Schedule a recurring check of the mail thread in the same turn in which the report is sent, for example every two hours in working time, and name that check in your report. A session that only waits does not see the mail: on 2026-12-20 such an answer stayed unread for a day.

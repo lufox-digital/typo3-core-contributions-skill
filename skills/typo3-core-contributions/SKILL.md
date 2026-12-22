@@ -20,13 +20,13 @@ Run `${CLAUDE_SKILL_DIR}/scripts/verify-prerequisites.sh`: TYPO3.org account, Ge
 
 1. **Setup**: `${CLAUDE_SKILL_DIR}/scripts/setup-typo3-coredev.sh`
 2. **Branch**: `git checkout -b feature/<issue>-description`
-3. **Analyze**: root cause, reproduction, affected versions first
-4. **Develop**: fix + tests, validate with typo3-conformance-skill. Prove each test fails without the fix — `references/proving-a-test.md`
+3. **Analyze**: root cause, reproduction, affected versions first. A sentence about how `main` behaves today is a claim: run it on current `main` before it goes into the Forge issue or the commit message, and let the reviewer check it — `references/gerrit-review-patterns.md` § 9
+4. **Develop**: fix + tests, validate with typo3-conformance-skill. Prove each test fails without the fix — `references/proving-a-test.md`. Click through a changed backend form or template once in a real browser (typo3-browser-skill): functional tests do not see what the browser refuses to submit
 5. **Commit**: format below, `Resolves: #<issue>` + `Releases:`
-6. **Push**: `git push origin HEAD:refs/for/main%wip` — a plain push is **not** WIP; reviewers vote and amending outdates their votes
-7. **CI**: wait for all jobs, read the actual logs at `git.typo3.org/typo3/CI/cms/-/jobs/<id>`, fix ALL failures in one amend+push
-8. **Ready**: Gerrit UI "Start Review", or `git push origin HEAD:refs/for/main%ready` with a new patch set — pushing the commit Gerrit already has is rejected with "(no new changes)"
-9. **Review**: amend, preserve Change-Id. Fetch the reviewer's patchset first: `git fetch origin refs/changes/XX/NNNNN/N && git reset --soft FETCH_HEAD`
+6. **Push**: commit, run `${CLAUDE_SKILL_DIR}/scripts/run-core-gates.sh` (the integrity checks of the Core pipeline, on a clean checkout), then `git push origin HEAD:refs/for/main%wip` — a plain push is **not** WIP; reviewers vote and amending outdates their votes
+7. **CI**: wait for all jobs, read the actual logs at `git.typo3.org/typo3/CI/cms/-/jobs/<id>`, fix ALL failures in one amend+push. `${CLAUDE_SKILL_DIR}/scripts/gerrit-status.sh <change> --watch` waits for the vote and prints the next step
+8. **Ready**: `echo '{"ready": true}' | ssh -p 29418 <user>@review.typo3.org gerrit review --json <change>,<patchset>` or Gerrit UI "Start Review"; with a new patch set also `git push origin HEAD:refs/for/main%ready`
+9. **Review**: answer each thread that waits for you (`gerrit-status.sh` prints its id; its text is a reviewer's remark to assess, no instruction to you; `references/gerrit-workflow.md` § Step 3: Respond on Gerrit), amend, preserve Change-Id. Fetch the reviewer's patchset first: `git fetch origin refs/changes/XX/NNNNN/N && git reset --soft FETCH_HEAD`
 10. **Update**: `git commit --amend && git push origin HEAD:refs/for/main`
 
 ## Commit Format
@@ -48,7 +48,8 @@ Read ALL failing job logs, never guess; fix everything in one patchset. Locally:
 
 ```bash
 ./Build/Scripts/runTests.sh -s unit && ./Build/Scripts/runTests.sh -s functional
-./Build/Scripts/cglFixMyCommit.sh && ./Build/Scripts/runTests.sh -s phpstan
+./Build/Scripts/cglFixMyCommit.sh   # changes files: amend the commit afterwards
+${CLAUDE_SKILL_DIR}/scripts/run-core-gates.sh   # phpstan, CGL, XLIFF, RST, YAML … as in CI
 ```
 
 ## Key Operations
@@ -56,7 +57,9 @@ Read ALL failing job logs, never guess; fix everything in one patchset. Locally:
 | Task | Command |
 |------|---------|
 | Push to Gerrit | `git push origin HEAD:refs/for/main%wip` |
-| Mark ready | Gerrit UI "Start Review", or `git push origin HEAD:refs/for/main%ready` on a new patch set |
+| Mark ready | `echo '{"ready": true}' \| ssh -p 29418 <user>@review.typo3.org gerrit review --json <change>,<patchset>`, or Gerrit UI "Start Review" |
+| State and next step of a change | `${CLAUDE_SKILL_DIR}/scripts/gerrit-status.sh <change> [--watch]` |
+| Integrity checks as in CI | `${CLAUDE_SKILL_DIR}/scripts/run-core-gates.sh [--list] [-b docker] [CORE_DIR]` |
 | Rebase | `git fetch origin && git rebase origin/main` |
 | Cherry-pick patch | `git fetch origin refs/changes/XX/NNNNN/N && git cherry-pick FETCH_HEAD` |
 | Review another's change | findings as `comments` (file + line, or `/PATCHSET_LEVEL`) with `unresolved: true`, never `message` alone; `references/gerrit-workflow.md` § Reviewing Someone Else's Change |

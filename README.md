@@ -206,16 +206,15 @@ The skill provides systematic debugging:
 # Set WIP state
 git push origin HEAD:refs/for/main%wip
 
-# Remove WIP state
-git commit --amend --allow-empty --no-edit
-git push origin HEAD:refs/for/main%ready
+# Remove WIP state, the patch set and its CI vote stay
+echo '{"ready": true}' | ssh -p 29418 <user>@review.typo3.org gerrit review --json 12345,1
 ```
 
 ### Web UI Alternative
 
 Open review URL and click "Start Review" button.
 
-**Note**: SSH `gerrit review` command does NOT support WIP flags.
+**Note**: `gerrit review` has no `--ready` or `--wip` option, only `--json`.
 
 ## Commit Message Format
 
