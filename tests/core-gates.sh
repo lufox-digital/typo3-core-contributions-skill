@@ -43,7 +43,7 @@ STUB
 chmod +x "$core/Build/Scripts/runTests.sh"
 export CALLS="$WORK/calls"
 g() { git -C "$core" -c user.name=t -c user.email=t@example.org -c commit.gpgsign=false "$@" >/dev/null; }
-printf 'vendor/\n' >"$core/.gitignore"
+printf 'vendor/\nDocumentation-GENERATED-temp\n' >"$core/.gitignore"
 g init -q -b main && g add . && g commit -m base
 echo x >"$core/a.php" && g add . && g commit -m php
 
@@ -68,6 +68,13 @@ check "a failing check exits 1" 1 "$?"
 check "the failing check is named" 1 "$(grep -c '^FAIL  -s normalizeXliff' "$WORK/out")"
 check "the checks after it still run" 1 "$(grep -c phpstan "$CALLS")"
 check "installs again although vendor exists" 1 "$(grep -c composerInstall "$CALLS")"
+
+rendered="$core/typo3/sysext/core/Documentation-GENERATED-temp"
+mkdir -p "$rendered"
+bash "$GATES" --list "$core" >/dev/null
+check "--list deletes no rendered manual" yes "$([ -d "$rendered" ] && echo yes)"
+bash "$GATES" "$core" >/dev/null
+check "a rendered manual of an earlier run is deleted" "" "$([ -d "$rendered" ] && echo yes)"
 
 : >"$CALLS"
 echo note >"$core/notes.txt"

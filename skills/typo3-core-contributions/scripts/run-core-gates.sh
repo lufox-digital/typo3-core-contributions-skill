@@ -22,6 +22,7 @@ Usage: run-core-gates.sh [--list] [--all] [-b docker|podman] [CORE_DIR]
 Checks run on the last commit (HEAD~1..HEAD) and need a clean checkout: the Core
 suite checkCharsets resets composer.json and composer.lock and stages every
 untracked file. With uncommitted or untracked files this script stops first.
+It deletes typo3/sysext/*/Documentation-GENERATED-temp, the rendered manuals.
 Exit status: 0 all passed, 1 a check failed, 2 the checks could not run.
 EOF
 }
@@ -49,6 +50,9 @@ if [ "$LIST" = false ] && [ -n "$(git status --porcelain)" ]; then
     git status --short >&2
     exit 2
 fi
+# A CI checkout is fresh. Here checkRstRenderingChanged leaves the rendered manual
+# behind, and checkFilePathLength fails on its long file names in the next run.
+[ "$LIST" = true ] || rm -rf typo3/sysext/*/Documentation-GENERATED-temp
 touches() { grep -qE "$1" <<<"$CHANGED"; }
 
 # needed SUITE — false when the last commit cannot affect the check
