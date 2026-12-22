@@ -51,7 +51,7 @@ if [ "$LIST" = false ] && [ -n "$(git status --porcelain)" ]; then
     exit 2
 fi
 # A CI checkout is fresh. Here checkRstRenderingChanged leaves the rendered manual
-# behind, and checkFilePathLength fails on its long file names in the next run.
+# behind, and checkFilePathLength fails on its long paths in the next run.
 [ "$LIST" = true ] || rm -rf typo3/sysext/*/Documentation-GENERATED-temp
 touches() { grep -qE "$1" <<<"$CHANGED"; }
 
