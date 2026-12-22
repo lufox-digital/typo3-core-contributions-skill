@@ -990,7 +990,8 @@ reject the challenge **before** it hands the bytes to an archive tool, not after
 extraction fails:
 
 ```bash
-curl -sSL -o ext.zip -D headers.txt "$URL"
+curl -sSL -o ext.zip -D headers.txt "$URL" \
+  || { echo "download failed"; exit 1; }
 grep -qi '^content-type: *application/\|^content-type: *x-application/' headers.txt \
   || { echo "not an archive - bot wall or error page"; exit 1; }
 unzip -t ext.zip >/dev/null || { echo "archive did not verify"; exit 1; }
