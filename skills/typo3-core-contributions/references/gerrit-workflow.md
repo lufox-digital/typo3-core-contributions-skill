@@ -610,8 +610,8 @@ git push origin HEAD:refs/for/main
 From the command line, the SSH `gerrit review` command takes a `ReviewInput` as JSON on stdin. With `in_reply_to` the comment lands in the reviewer's thread instead of as a separate change message. A patchset-level comment sits under the key `/PATCHSET_LEVEL`; read its `id` first:
 
 ```bash
-curl -fsS https://review.typo3.org/changes/<change>/comments -o comments.json
-tail -n +2 comments.json | jq -r '.["/PATCHSET_LEVEL"][] | [.id, .author.name, .patch_set] | @tsv'
+curl -fsS https://review.typo3.org/changes/<change>/comments -o comments.json &&
+  tail -n +2 comments.json | jq -r '.["/PATCHSET_LEVEL"][] | [.id, .author.name, .patch_set] | @tsv'
 
 # reply.md holds the reply text, written beforehand
 jq -n --rawfile m reply.md \
@@ -620,7 +620,7 @@ jq -n --rawfile m reply.md \
 ssh -p 29418 <user>@review.typo3.org gerrit review --json <change>,<patchset> < review.json
 ```
 
-`curl -fsS` stops with an error message when the request fails, instead of handing an error page to `jq`. The REST answer starts with `)]}'`, which `tail -n +2` removes. `unresolved: false` closes the thread; set it to `true` when the reply asks the reviewer a question or leaves a decision open. Read the comment back afterwards, its `in_reply_to` must name the reviewer's comment. Code fences in the message render as code blocks.
+`curl -fsS` exits with an error message when the request fails, instead of writing an error page for `jq`; the `&&` keeps `jq` from reading a `comments.json` left by an earlier run. The REST answer starts with `)]}'`, which `tail -n +2` removes. `unresolved: false` closes the thread; set it to `true` when the reply asks the reviewer a question or leaves a decision open. Read the comment back afterwards, its `in_reply_to` must name the reviewer's comment. Code fences in the message render as code blocks.
 
 Reply where the other side asks something of you: a question ("OK for you?"), a request ("please check"), or a point you disagree with. A plain "Done" on a comment of yours, in a thread the other side has already resolved, needs no answer; a reply there adds a notification and says nothing new. Read the whole thread before drafting, and draft only for the threads that need you.
 
@@ -629,8 +629,8 @@ An abandoned change still takes comments: a reply lands in its thread, and `unre
 To see which threads are still open, read `unresolved_comment_count` from `/changes/<change>`. To list them, group the comments by thread: a thread is open when its latest comment carries `unresolved: true`, whatever the first comment said.
 
 ```bash
-curl -fsS https://review.typo3.org/changes/<change>/comments -o comments.json
-tail -n +2 comments.json | jq -r '
+curl -fsS https://review.typo3.org/changes/<change>/comments -o comments.json &&
+  tail -n +2 comments.json | jq -r '
   [to_entries[] | .key as $f | .value[] | . + {file: $f}]
   | (map({(.id): .}) | add) as $by
   | def root: if .in_reply_to then $by[.in_reply_to] | root else . end;
