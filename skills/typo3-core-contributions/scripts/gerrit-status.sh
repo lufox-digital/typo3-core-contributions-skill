@@ -42,24 +42,24 @@ EOF
 }
 
 CHANGE="" WATCH=false INTERVAL=240 MAX_WAIT=5400
-while [ $# -gt 0 ]; do
+while [[ $# -gt 0 ]]; do
     case "$1" in
         --watch) WATCH=true ;;
         --interval|--max-wait)
             [[ "${2:-}" =~ ^[0-9]+$ ]] || { echo "$1 needs a number of seconds" >&2; exit 2; }
-            if [ "$1" = --interval ]; then INTERVAL="$2"; else MAX_WAIT="$2"; fi
+            if [[ "$1" == --interval ]]; then INTERVAL="$2"; else MAX_WAIT="$2"; fi
             shift ;;
         -h|--help) usage; exit 0 ;;
-        *) if [[ "$1" =~ ^[0-9]+$ ]] && [ -z "$CHANGE" ]; then CHANGE="$1"; else usage >&2; exit 2; fi ;;
+        *) if [[ "$1" =~ ^[0-9]+$ ]] && [[ -z "$CHANGE" ]]; then CHANGE="$1"; else usage >&2; exit 2; fi ;;
     esac
     shift
 done
-[ -n "$CHANGE" ] || { usage >&2; exit 2; }
+[[ -n "$CHANGE" ]] || { usage >&2; exit 2; }
 
 # get PATH — the JSON of one REST resource, without Gerrit's )]}' first line
 get() {
-    local body
-    body="$(curl -sS --fail --max-time 60 "$GERRIT_URL/changes/$1")" || return 1
+    local path="$1" body
+    body="$(curl -sS --fail --max-time 60 "$GERRIT_URL/changes/$path")" || return 1
     body="${body#*$'\n'}"
     jq -e . <<<"$body" 2>/dev/null
 }
@@ -106,7 +106,7 @@ evaluate() {
     d="$(get "$CHANGE/detail?o=CURRENT_REVISION")" || return 1
     c="$(get "$CHANGE/comments")" || return 1
     m='{}'
-    if [ "$(jq -r .status <<<"$d")" = NEW ]; then
+    if [[ "$(jq -r .status <<<"$d")" == NEW ]]; then
         m="$(get "$CHANGE/revisions/current/mergeable")" || return 1
     fi
     # The documents go in as files: a long discussion exceeds the size limit of
@@ -119,19 +119,19 @@ deadline=$((SECONDS + MAX_WAIT)) first=""
 while :; do
     if state="$(evaluate)"; then
         next="$(jq -r .next <<<"$state")" seen="$(jq -r .seen <<<"$state")"
-        [ -n "$first" ] || first="$seen"
-        if [ "$WATCH" = false ] || [ "$(jq -r .waiting <<<"$state")" = false ] || [ "$seen" != "$first" ]; then
+        [[ -n "$first" ]] || first="$seen"
+        if [[ "$WATCH" == false ]] || [[ "$(jq -r .waiting <<<"$state")" == false ]] || [[ "$seen" != "$first" ]]; then
             jq -r .text <<<"$state"
             exit 0
         fi
         echo "waiting: $next on patch set $(jq -r .ps <<<"$state")" >&2
-    elif [ "$WATCH" = false ]; then
+    elif [[ "$WATCH" == false ]]; then
         echo "cannot read change $CHANGE from $GERRIT_URL" >&2
         exit 2
     else
         echo "waiting: change $CHANGE could not be read, trying again" >&2
     fi
-    if [ $((SECONDS + INTERVAL)) -gt "$deadline" ]; then
+    if [[ $((SECONDS + INTERVAL)) -gt "$deadline" ]]; then
         echo "gave up after $MAX_WAIT seconds" >&2
         exit 3
     fi

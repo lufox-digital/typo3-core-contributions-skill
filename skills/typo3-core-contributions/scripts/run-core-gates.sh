@@ -28,11 +28,11 @@ EOF
 }
 
 LIST=false ALL=false RUNTIME="" DIR="."
-while [ $# -gt 0 ]; do
+while [[ $# -gt 0 ]]; do
     case "$1" in
         --list) LIST=true ;;
         --all) ALL=true ;;
-        -b) [ $# -ge 2 ] || { usage >&2; exit 2; }; RUNTIME="$2"; shift ;;
+        -b) [[ $# -ge 2 ]] || { usage >&2; exit 2; }; RUNTIME="$2"; shift ;;
         -h|--help) usage; exit 0 ;;
         -*) echo "unknown option: $1" >&2; usage >&2; exit 2 ;;
         *) DIR="$1" ;;
@@ -42,23 +42,24 @@ done
 
 cd "$DIR" 2>/dev/null || { echo "no such directory: $DIR" >&2; exit 2; }
 JOBS="Build/gitlab-ci/pre-merge/integrity.yml"
-[ -f "$JOBS" ] && [ -f Build/Scripts/runTests.sh ] || {
+[[ -f "$JOBS" ]] && [[ -f Build/Scripts/runTests.sh ]] || {
     echo "$PWD has no $JOBS or no Build/Scripts/runTests.sh: not a TYPO3 Core checkout" >&2; exit 2; }
 CHANGED="$(git diff --name-only HEAD~1 HEAD)" || { echo "cannot read the last commit" >&2; exit 2; }
-if [ "$LIST" = false ] && [ -n "$(git status --porcelain)" ]; then
+if [[ "$LIST" == false ]] && [[ -n "$(git status --porcelain)" ]]; then
     echo "commit or remove these first, a check would reset or stage them:" >&2
     git status --short >&2
     exit 2
 fi
 # A CI checkout is fresh. Here checkRstRenderingChanged leaves the rendered manual
 # behind, and checkFilePathLength fails on its long paths in the next run.
-[ "$LIST" = true ] || rm -rf typo3/sysext/*/Documentation-GENERATED-temp
-touches() { grep -qE "$1" <<<"$CHANGED"; }
+[[ "$LIST" == true ]] || rm -rf typo3/sysext/*/Documentation-GENERATED-temp
+touches() { local pattern="$1"; grep -qE "$pattern" <<<"$CHANGED"; }
 
 # needed SUITE — false when the last commit cannot affect the check
 needed() {
-    [ "$ALL" = true ] && return 0
-    case "$1" in
+    local suite="$1"
+    [[ "$ALL" == true ]] && return 0
+    case "$suite" in
         # Always, as in CI: a rebase or a branch switch changes composer.lock
         # below the last commit, and phpstan then runs with old packages.
         composerInstall) return 0 ;;
@@ -71,23 +72,23 @@ needed() {
 }
 
 mapfile -t LINES < <(sed -nE 's/^[[:space:]]*-[[:space:]]+(\.\/)?Build\/Scripts\/runTests\.sh[[:space:]]+(.*[^[:space:]])[[:space:]]*$/\2/p' "$JOBS" | awk '!seen[$0]++')
-[ "${#LINES[@]}" -gt 0 ] || { echo "found no runTests.sh call in $JOBS" >&2; exit 2; }
+[[ "${#LINES[@]}" -gt 0 ]] || { echo "found no runTests.sh call in $JOBS" >&2; exit 2; }
 
 LOGS=""
-[ "$LIST" = true ] || LOGS="$(mktemp -d "${TMPDIR:-/tmp}/core-gates.XXXXXX")"
+[[ "$LIST" == true ]] || LOGS="$(mktemp -d "${TMPDIR:-/tmp}/core-gates.XXXXXX")"
 runtime=()
-[ -z "$RUNTIME" ] || runtime=(-b "$RUNTIME")
+[[ -z "$RUNTIME" ]] || runtime=(-b "$RUNTIME")
 failed=0 ran=0 skipped=0
 
 run() { # run <arguments of runTests.sh as one string>
-    local args log
-    read -ra args <<<"$1"
-    log="$LOGS/$ran-$(tr -c 'A-Za-z0-9\n' '_' <<<"$1").log"
+    local call="$1" args log
+    read -ra args <<<"$call"
+    log="$LOGS/$ran-$(tr -c 'A-Za-z0-9\n' '_' <<<"$call").log"
     ran=$((ran + 1))
     if CI=true Build/Scripts/runTests.sh "${runtime[@]}" "${args[@]}" </dev/null >"$log" 2>&1; then
-        echo "ok    $1"
+        echo "ok    $call"
     else
-        echo "FAIL  $1 — $log"
+        echo "FAIL  $call — $log"
         failed=$((failed + 1))
     fi
 }
@@ -99,9 +100,9 @@ for line in "${LINES[@]}"; do
         skipped=$((skipped + 1))
         continue
     fi
-    if [ "$LIST" = true ]; then echo "run   $line"; else run "$line"; fi
+    if [[ "$LIST" == true ]]; then echo "run   $line"; else run "$line"; fi
 done
 
-[ "$LIST" = true ] && exit 0
+[[ "$LIST" == true ]] && exit 0
 echo "$ran run, $failed failed, $skipped skipped. Unit and functional tests are not included."
-[ "$failed" -eq 0 ]
+[[ "$failed" -eq 0 ]]

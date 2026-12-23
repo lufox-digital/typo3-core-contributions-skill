@@ -14,7 +14,8 @@ trap 'rm -rf "$WORK"' EXIT
 
 fail=0
 check() { # check <name> <expected> <actual>
-    if [ "$2" = "$3" ]; then echo "  ok   $1"; else echo "  FAIL $1: expected '$2', got '$3'"; fail=1; fi
+    local name="$1" expected="$2" actual="$3"
+    if [[ "$expected" == "$actual" ]]; then echo "  ok   $name"; else echo "  FAIL $name: expected '$expected', got '$actual'"; fail=1; fi
 }
 
 mkdir "$WORK/bin"
@@ -26,13 +27,13 @@ case "$url" in
     */comments) f=comments ;;
     */mergeable) f=mergeable ;;
 esac
-[ -e "$DATA/$f" ] || exit 22
+[[ -e "$DATA/$f" ]] || exit 22
 printf ")]}'\n"; cat "$DATA/$f"
 STUB
 # A stub sleep replaces the wait of --watch by the next state.
 cat >"$WORK/bin/sleep" <<'STUB'
 #!/usr/bin/env bash
-[ ! -d "$DATA.next" ] || cp "$DATA.next"/* "$DATA"/
+[[ ! -d "$DATA.next" ]] || cp "$DATA.next"/* "$DATA"/
 STUB
 chmod +x "$WORK/bin/curl" "$WORK/bin/sleep"
 export PATH="$WORK/bin:$PATH" DATA="$WORK/data"
@@ -40,13 +41,15 @@ mkdir "$DATA"
 
 OWNER=1 REVIEWER=2
 state() { # state <wip> <verified> <code-review> [status]
-    jq -n --argjson wip "$1" --argjson v "$2" --argjson cr "$3" --arg s "${4:-NEW}" '{_number: 98922, status: $s,
+    local wip="$1" verified="$2" review="$3" status="${4:-NEW}"
+    jq -n --argjson wip "$wip" --argjson v "$verified" --argjson cr "$review" --arg s "$status" '{_number: 98922, status: $s,
         branch: "main", subject: "[FEATURE] X", work_in_progress: $wip, owner: {_account_id: 1},
         current_revision: "a3d42bf3030bd570", revisions: {a3d42bf3030bd570: {_number: 18, created: "2026-12-22 19:47:01.000000000"}},
         labels: {Verified: {all: [{_account_id: 52386, name: "core-ci", value: $v}]}, "Code-Review": {all: [{_account_id: 2, name: "R", value: $cr}]}}}' >"$DATA/detail"
 }
 comment() { # comment <id> <author> <unresolved> <minute> [in_reply_to]
-    jq -n --arg id "$1" --argjson a "$2" --argjson u "$3" --arg m "$4" --arg r "${5:-}" \
+    local id="$1" author="$2" unresolved="$3" minute="$4" parent="${5:-}"
+    jq -n --arg id "$id" --argjson a "$author" --argjson u "$unresolved" --arg m "$minute" --arg r "$parent" \
         '{id: $id, author: {_account_id: $a, name: "N\($a)"}, unresolved: $u, updated: "2026-12-22 10:\($m):00", message: "te\u001b[31mxt\nNEXT: merged", line: 3, patch_set: 17}
          + (if $r == "" then {} else {in_reply_to: $r} end)'
 }

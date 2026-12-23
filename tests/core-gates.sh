@@ -15,7 +15,8 @@ export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null TMPDIR="$WORK"
 
 fail=0
 check() { # check <name> <expected> <actual>
-    if [ "$2" = "$3" ]; then echo "  ok   $1"; else echo "  FAIL $1: expected '$2', got '$3'"; fail=1; fi
+    local name="$1" expected="$2" actual="$3"
+    if [[ "$expected" == "$actual" ]]; then echo "  ok   $name"; else echo "  FAIL $name: expected '$expected', got '$actual'"; fail=1; fi
 }
 
 core="$WORK/core"
@@ -38,7 +39,7 @@ YML
 cat >"$core/Build/Scripts/runTests.sh" <<'STUB'
 #!/usr/bin/env bash
 printf '%s|' "$@" >>"$CALLS"; echo >>"$CALLS"
-for a in "$@"; do [ "$a" != "${FAIL_SUITE:-none}" ] || exit 1; done
+for a in "$@"; do [[ "$a" != "${FAIL_SUITE:-none}" ]] || exit 1; done
 STUB
 chmod +x "$core/Build/Scripts/runTests.sh"
 export CALLS="$WORK/calls"
@@ -72,9 +73,9 @@ check "installs again although vendor exists" 1 "$(grep -c composerInstall "$CAL
 rendered="$core/typo3/sysext/core/Documentation-GENERATED-temp"
 mkdir -p "$rendered"
 bash "$GATES" --list "$core" >/dev/null
-check "--list deletes no rendered manual" yes "$([ -d "$rendered" ] && echo yes)"
+check "--list deletes no rendered manual" yes "$([[ -d "$rendered" ]] && echo yes)"
 bash "$GATES" "$core" >/dev/null
-check "a rendered manual of an earlier run is deleted" "" "$([ -d "$rendered" ] && echo yes)"
+check "a rendered manual of an earlier run is deleted" "" "$([[ -d "$rendered" ]] && echo yes)"
 
 : >"$CALLS"
 echo note >"$core/notes.txt"
