@@ -145,7 +145,9 @@ skills/typo3-core-contributions/
 └── scripts/
     ├── create-commit-message.py     # Commit message generator
     ├── create-forge-issue.sh        # Interactive Forge issue creation
+    ├── gerrit-status.sh             # State of a Gerrit change and the next step
     ├── query-forge-metadata.sh      # Forge trackers and categories
+    ├── run-core-gates.sh            # Integrity checks of the Core pipeline, locally
     ├── setup-typo3-coredev.sh       # Automated environment setup
     ├── t3o-gitlab.py                # git.typo3.org helper for t3o sites
     ├── validate-commit-message.py   # Commit message validator
@@ -206,16 +208,15 @@ The skill provides systematic debugging:
 # Set WIP state
 git push origin HEAD:refs/for/main%wip
 
-# Remove WIP state
-git commit --amend --allow-empty --no-edit
-git push origin HEAD:refs/for/main%ready
+# Remove WIP state, the patch set and its CI vote stay
+echo '{"ready": true}' | ssh -p 29418 <user>@review.typo3.org gerrit review --json 12345,1
 ```
 
 ### Web UI Alternative
 
 Open review URL and click "Start Review" button.
 
-**Note**: SSH `gerrit review` command does NOT support WIP flags.
+**Note**: `gerrit review` has no `--ready` or `--wip` option, only `--json`.
 
 ## Commit Message Format
 
@@ -321,8 +322,11 @@ To improve this skill:
 - `tests/t3o-gitlab.sh`: argument parsing, the draft-prefix rule, the pipeline wait budget and the refusal of non-numeric ids.
 - `tests/forge-scripts.sh`: the request `create-forge-issue.sh` and `query-forge-metadata.sh` send, driven through a terminal with `script`.
 - `tests/verify-prerequisites.sh`: the checks against a configured and a misconfigured checkout.
+- `tests/core-gates.sh`: `run-core-gates.sh` against a small repository with the layout of a Core checkout and a stub `runTests.sh`.
+- `tests/gerrit-status.sh`: the next step for each state of a change, and `--watch`.
+- `tests/setup-typo3-coredev.sh`: the TYPO3 setup step of `setup-typo3-coredev.sh`, without DDEV.
 
-`setup-typo3-coredev.sh` has no test: it clones TYPO3 Core and starts DDEV.
+Cloning TYPO3 Core and starting DDEV have no test.
 
 Run them from the repository root; they need `bash`, `python3`, `git`, `jq`, `timeout` (GNU coreutils) and `script` (util-linux):
 

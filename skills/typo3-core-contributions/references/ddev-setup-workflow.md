@@ -374,8 +374,8 @@ git commit
 ### Submitting to Gerrit
 
 ```bash
-# Push to Gerrit for review
-git push origin HEAD:refs/for/main
+# Push to Gerrit as work in progress; mark it ready when CI has passed
+git push origin HEAD:refs/for/main%wip
 ```
 
 ## Useful DDEV Commands
@@ -642,7 +642,7 @@ Examples:
 | View logs | `ddev logs -f` |
 | SSH into container | `ddev ssh` |
 | Export database | `ddev export-db --file=backup.sql.gz` |
-| Git push to Gerrit | `git push origin HEAD:refs/for/main` |
+| Push a new patch to Gerrit | `git push origin HEAD:refs/for/main%wip` |
 
 ### TYPO3 Versions & PHP Compatibility
 

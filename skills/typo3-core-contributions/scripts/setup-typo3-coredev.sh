@@ -389,7 +389,7 @@ finalize() {
     echo "  2. Run tests:         ./Build/Scripts/runTests.sh -s unit"
     echo "  3. Create branch:     git checkout -b feature/your-feature"
     echo "  4. Make changes and commit with proper message"
-    echo "  5. Push to Gerrit:    git push origin HEAD:refs/for/main"
+    echo "  5. Push to Gerrit:    git push origin HEAD:refs/for/main%wip"
     echo
     echo -e "${GREEN}Useful Commands:${NC}"
     echo "  ddev start            - Start project"
