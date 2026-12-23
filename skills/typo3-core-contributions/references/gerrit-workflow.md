@@ -58,14 +58,9 @@ To ssh://review.typo3.org:29418/Packages/TYPO3.CMS.git
 
 **Save the review URL!** You'll need it to monitor progress.
 
-### Alternative Push Methods
+### Not for a First Push: Plain `git push`
 
-If you've configured default push settings:
-
-```bash
-# Simple push (if remote.origin.push configured)
-git push
-```
+With `remote.origin.push` set to `+refs/heads/main:refs/for/main`, a plain `git push` sends your local `main`, not your feature branch, and without `%wip`. Use it only to update an existing change from a commit on local `main`.
 
 ## Continuous Integration
 

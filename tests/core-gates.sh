@@ -91,10 +91,15 @@ check "nothing ran" "" "$(cat "$CALLS")"
 check "the file is named" 1 "$(grep -c 'notes.txt' "$WORK/err")"
 rm "$core/notes.txt"
 check "without a deleted file no restore is offered" 0 "$(grep -c 'git restore' "$WORK/err")"
-rm "$core/a.php"
-bash "$GATES" "$core" >/dev/null 2>"$WORK/err"
-check "a deleted tracked file stops the run and the way back is named" "2 1" "$? $(grep -c 'git restore' "$WORK/err")"
-g checkout -- a.php
+# checkGruntClean leaves the deletions unstaged when npm fails, staged when grunt fails.
+for staged in no yes; do
+    rm "$core/a.php"
+    [[ "$staged" == no ]] || g add -A
+    bash "$GATES" "$core" >/dev/null 2>"$WORK/err"
+    check "a deleted tracked file stops the run (staged: $staged)" 2 "$?"
+    (cd "$core" && bash -c "$(grep 'git restore' "$WORK/err")")
+    check "the printed command brings it back (staged: $staged)" "" "$(git -C "$core" status --porcelain)"
+done
 
 echo '<p/>' >"$core/a.html" && g add a.html && g commit -m html
 check "an HTML change needs lintHtml" 1 "$(bash "$GATES" --list "$core" | grep -c '^run   -s lintHtml')"

@@ -49,9 +49,9 @@ CHANGED="$(git diff --name-only HEAD~1 HEAD)" || { echo "cannot read the last co
 if [[ "$LIST" == false ]] && [[ -n "$(git status --porcelain)" ]]; then
     echo "commit or remove these first, a check would reset or stage them:" >&2
     git status --short >&2
-    if [[ -n "$(git ls-files --deleted)" ]]; then
+    if [[ -n "$(git diff --name-only --diff-filter=D HEAD)" ]]; then
         echo "A failed checkGruntClean leaves tracked .js files deleted. To get deleted files back:" >&2
-        echo "    git ls-files -z --deleted | xargs -0 git restore --" >&2
+        echo "    git diff -z --name-only --diff-filter=D HEAD | xargs -0 git restore --staged --worktree --" >&2
     fi
     exit 2
 fi
