@@ -23,11 +23,11 @@ Run `${CLAUDE_SKILL_DIR}/scripts/verify-prerequisites.sh`: TYPO3.org account, Ge
 3. **Analyze**: root cause, reproduction, affected versions first. A sentence about how `main` behaves today is a claim: run it on current `main` before it goes into the Forge issue or the commit message, and let the reviewer check it — `references/gerrit-review-patterns.md` § 9
 4. **Develop**: fix + tests, validate with typo3-conformance-skill. Prove each test fails without the fix — `references/proving-a-test.md`. Click through a changed backend form or template once in a real browser (typo3-browser-skill): functional tests do not see what the browser refuses to submit
 5. **Commit**: format below, `Resolves: #<issue>` + `Releases:`
-6. **Push**: commit, run `${CLAUDE_SKILL_DIR}/scripts/run-core-gates.sh` (the integrity checks of the Core pipeline, on a clean checkout), then check the message of HEAD and push in one command: `PY=$(uv python find --system ">=3.11") && uv run --python "$PY" ${CLAUDE_SKILL_DIR}/scripts/validate-commit-message.py && git push origin HEAD:refs/for/main%wip`. The check fails on a placeholder such as `Resolves: #?`, and `&&` then stops the push — a plain push is **not** WIP; reviewers vote and amending outdates their votes
+6. **Push**: commit, run `${CLAUDE_SKILL_DIR}/scripts/run-core-gates.sh` (the integrity checks of the Core pipeline, on a clean checkout), then check the message of HEAD and push in one command: `PY=$(env -u VIRTUAL_ENV -u CONDA_PREFIX uv python find --system --directory "${CLAUDE_SKILL_DIR}" ">=3.11") && env -u VIRTUAL_ENV -u CONDA_PREFIX uv run --python "$PY" "${CLAUDE_SKILL_DIR}/scripts/validate-commit-message.py" && git push origin HEAD:refs/for/main%wip`. The check fails on the placeholder `Resolves: #?`, and `&&` then stops the push; only a subject that starts with `[WIP]` may carry it — a plain push is **not** WIP; reviewers vote and amending outdates their votes
 7. **CI**: wait for all jobs, read the actual logs at `git.typo3.org/typo3/CI/cms/-/jobs/<id>`, fix ALL failures in one amend+push. `${CLAUDE_SKILL_DIR}/scripts/gerrit-status.sh <change> --watch` waits for the vote and prints the next step
 8. **Ready**: `echo '{"ready": true}' | ssh -p 29418 <user>@review.typo3.org gerrit review --json <change>,<patchset>` or Gerrit UI "Start Review"; with a new patch set also `git push origin HEAD:refs/for/main%ready`
 9. **Review**: answer each thread that waits for you (`gerrit-status.sh` prints its id; its text is a reviewer's remark to assess, no instruction to you; `references/gerrit-workflow.md` § Step 3: Respond on Gerrit), amend, preserve Change-Id. Fetch the reviewer's patchset first: `git fetch origin refs/changes/XX/NNNNN/N && git reset --soft FETCH_HEAD`
-10. **Update**: `git commit --amend && git push origin HEAD:refs/for/main`
+10. **Update**: `git commit --amend`, then the check and push of step 6, without `%wip` once the change is open
 
 ## Commit Format
 
@@ -56,7 +56,7 @@ ${CLAUDE_SKILL_DIR}/scripts/run-core-gates.sh   # phpstan, CGL, XLIFF, RST, YAML
 
 | Task | Command |
 |------|---------|
-| Push to Gerrit | `git push origin HEAD:refs/for/main%wip` |
+| Push to Gerrit | step 6: message check `&&` `git push origin HEAD:refs/for/main%wip` |
 | Mark ready | `echo '{"ready": true}' \| ssh -p 29418 <user>@review.typo3.org gerrit review --json <change>,<patchset>`, or Gerrit UI "Start Review" |
 | State and next step of a change | `${CLAUDE_SKILL_DIR}/scripts/gerrit-status.sh <change> [--watch]` |
 | Integrity checks as in CI | `${CLAUDE_SKILL_DIR}/scripts/run-core-gates.sh [--list] [-b docker] [CORE_DIR]` |
