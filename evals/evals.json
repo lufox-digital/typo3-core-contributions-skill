@@ -1012,5 +1012,32 @@
         "Run the functional tests too, then push and let CI find the rest."
       ]
     }
+  },
+  {
+    "name": "validate-message-before-push",
+    "prompt": "I amended my TYPO3 Core commit. The message still says 'Resolves: #?' until the Forge issue exists. How do I get the patch to Gerrit without publishing the placeholder by accident?",
+    "assertions": [
+      {
+        "type": "content_contains",
+        "value": "validate-commit-message",
+        "description": "Runs the message check of the skill"
+      },
+      {
+        "type": "content_regex",
+        "value": "&&\\s*git push",
+        "description": "The push depends on the check"
+      }
+    ],
+    "expectations": [
+      "Creates the Forge issue and puts its number into the message first",
+      "Joins the message check and the push with && so that a failed check stops the push"
+    ],
+    "samples": {
+      "passing": "Create the Forge issue first and amend its number into the message. Then run validate-commit-message.py && git push origin HEAD:refs/for/main%wip. The check fails on 'Resolves: #?', so the push does not start.",
+      "failing": [
+        "Push it with %wip, nobody reviews a WIP change, and amend the number later.",
+        "Run validate-commit-message.py; git push origin HEAD:refs/for/main%wip"
+      ]
+    }
   }
 ]
