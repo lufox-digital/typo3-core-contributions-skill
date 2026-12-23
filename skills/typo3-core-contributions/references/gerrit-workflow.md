@@ -35,8 +35,8 @@ Gerrit is a web-based code review tool that TYPO3 uses for managing patch submis
 ### Push to Gerrit
 
 ```bash
-# From your feature branch
-git push origin HEAD:refs/for/main
+# From your feature branch; %wip keeps it out of review until CI has passed
+git push origin HEAD:refs/for/main%wip
 ```
 
 **What happens**:
@@ -50,10 +50,10 @@ remote: Processing changes: new: 1, done
 remote:
 remote: SUCCESS
 remote:
-remote:   https://review.typo3.org/c/Packages/TYPO3.CMS/+/12345 [NEW]
+remote:   https://review.typo3.org/c/Packages/TYPO3.CMS/+/12345 [WIP] [NEW]
 remote:
 To ssh://review.typo3.org:29418/Packages/TYPO3.CMS.git
- * [new branch]      HEAD -> refs/for/main
+ * [new branch]      HEAD -> refs/for/main%wip
 ```
 
 **Save the review URL!** You'll need it to monitor progress.
@@ -883,7 +883,7 @@ git commit --amend --no-edit
 git config remote.origin.pushurl
 # Should be: ssh://<username>@review.typo3.org:29418/Packages/TYPO3.CMS.git
 
-# Push to refs/for/main, not main directly
+# Push to refs/for/main, not main directly (a new change: refs/for/main%wip)
 git push origin HEAD:refs/for/main
 ```
 
@@ -933,11 +933,11 @@ git rebase -i origin/main
 
 | Action | Command |
 |--------|---------|
-| Push new patch | `git push origin HEAD:refs/for/main` |
+| Push new patch | `git push origin HEAD:refs/for/main%wip` |
 | Update patch | `git commit --amend && git push origin HEAD:refs/for/main` |
 | Rebase on main | `git fetch origin && git rebase origin/main` |
 | Abort rebase | `git rebase --abort` |
 | Continue rebase | `git rebase --continue` |
 | Cherry-pick | `git fetch origin refs/changes/XX/XXXX/X && git cherry-pick FETCH_HEAD` |
-| Push as WIP | `git push origin HEAD:refs/for/main%wip` |
+| Set back to WIP with a new patch set | `git push origin HEAD:refs/for/main%wip` |
 | Test SSH | `ssh -p 29418 <user>@review.typo3.org` |

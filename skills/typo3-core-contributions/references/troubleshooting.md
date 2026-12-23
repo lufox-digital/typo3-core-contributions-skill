@@ -129,7 +129,8 @@ Almost always the ref, not the permission. Gerrit takes patches on
 `refs/for/<branch>`; a push to the branch itself is refused:
 
 ```bash
-git push origin HEAD:refs/for/main          # not HEAD:main
+git push origin HEAD:refs/for/main%wip      # a new change, not HEAD:main
+git push origin HEAD:refs/for/main          # an update of a change in review
 git config remote.origin.pushurl            # ssh://<USERNAME>@review.typo3.org:29418/Packages/TYPO3.CMS.git
 ```
 
