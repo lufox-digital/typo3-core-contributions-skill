@@ -46,9 +46,11 @@ JOBS="Build/gitlab-ci/pre-merge/integrity.yml"
 [[ -f "$JOBS" ]] && [[ -f Build/Scripts/runTests.sh ]] || {
     echo "$PWD has no $JOBS or no Build/Scripts/runTests.sh: not a TYPO3 Core checkout" >&2; exit 2; }
 CHANGED="$(git diff --name-only HEAD~1 HEAD)" || { echo "cannot read the last commit" >&2; exit 2; }
-if [[ "$LIST" == false ]] && [[ -n "$(git status --porcelain)" ]]; then
+# --untracked-files=all: status.showUntrackedFiles=no would hide a file that is staged later
+DIRTY="$(git status --porcelain --untracked-files=all)" || { echo "cannot read the state of the checkout" >&2; exit 2; }
+if [[ "$LIST" == false ]] && [[ -n "$DIRTY" ]]; then
     echo "commit or remove these first, a check would reset or stage them:" >&2
-    git status --short >&2
+    echo "$DIRTY" >&2
     if [[ -n "$(git diff --name-only --diff-filter=D HEAD)" ]]; then
         echo "A failed checkGruntClean leaves tracked .js files deleted. To get deleted files back:" >&2
         echo "    git diff -z --name-only --diff-filter=D HEAD | xargs -0 git restore --staged --worktree --" >&2
@@ -68,9 +70,9 @@ needed() {
         # Always, as in CI: a rebase or a branch switch changes composer.lock
         # below the last commit, and phpstan then runs with old packages.
         composerInstall) return 0 ;;
-        composer*|checkComposer) touches '(^|/)composer\.(json|lock)$' ;;
+        composer*|checkComposer) touches '(^|/)composer(\.dist)?\.(json|lock)$' ;;
         checkGruntClean|lintScss|lintTypescript) touches '^Build/|\.(ts|scss|js|css)$' ;;
-        lintHtml) touches '^Build/|\.html$' ;;
+        lintHtml) touches '^Build/|\.html$|^\.editorconfig$' ;;
         checkRstRenderingChanged) touches '/Documentation/|^Build/Scripts/runTests\.sh$' ;;
         *) return 0 ;;
     esac
@@ -80,7 +82,7 @@ mapfile -t LINES < <(sed -nE 's/^[[:space:]]*-[[:space:]]+(\.\/)?Build\/Scripts\
 [[ "${#LINES[@]}" -gt 0 ]] || { echo "found no runTests.sh call in $JOBS" >&2; exit 2; }
 
 LOGS=""
-[[ "$LIST" == true ]] || LOGS="$(mktemp -d "${TMPDIR:-/tmp}/core-gates.XXXXXX")"
+[[ "$LIST" == true ]] || LOGS="$(mktemp -d "${TMPDIR:-/tmp}/core-gates.XXXXXX")" || { echo "cannot create a directory for the logs" >&2; exit 2; }
 runtime=()
 [[ -z "$RUNTIME" ]] || runtime=(-b "$RUNTIME")
 failed=0 ran=0 skipped=0

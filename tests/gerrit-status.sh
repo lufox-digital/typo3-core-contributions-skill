@@ -28,6 +28,7 @@ case "$url" in
     */mergeable) f=mergeable ;;
 esac
 [[ -e "$DATA/$f" ]] || exit 22
+[[ -z "${LIMITS:-}" ]] || { while [[ "$1" != --max-time ]]; do shift; done; echo "$2" >>"$LIMITS"; }
 printf ")]}'\n"; cat "$DATA/$f"
 STUB
 # A stub sleep replaces the wait of --watch by the next state.
@@ -89,6 +90,9 @@ check "a comment sends no escape sequence" 0 "$(bash "$STATUS" 98922 | grep -c "
 check "a comment adds no NEXT line" 1 "$(bash "$STATUS" 98922 | grep -c '^NEXT')"
 check "a short comment is not marked as cut" 0 "$(bash "$STATUS" 98922 | grep -c 'cut]')"
 jq '.["a.php"][0].message = ("x" * 700)' "$DATA/comments" >"$DATA/x" && mv "$DATA/x" "$DATA/comments"
+check "a comment on a new line names no side" 0 "$(bash "$STATUS" 98922 | grep -c PARENT)"
+jq '.["a.php"][0].side = "PARENT"' "$DATA/comments" >"$DATA/x" && mv "$DATA/x" "$DATA/comments"
+check "a comment on a deleted line names the side" 1 "$(bash "$STATUS" 98922 | grep -c 'patch set 17, side PARENT, id c1')"
 check "a long comment is marked as cut" 1 "$(bash "$STATUS" 98922 | grep -c 'x… \[cut\]$')"
 { comment c1 $REVIEWER true 01; comment c2 $OWNER true 02 c1; } | comments
 check "the owner answered last" wait-for-review "$(next)"
@@ -154,6 +158,9 @@ echo '{}' >"$DATA/comments"
 state true 0 0
 bash "$STATUS" 98922 --watch --interval 5 --max-wait 1 >/dev/null 2>&1
 check "--watch gives up with exit 3" 3 "$?"
+LIMITS="$WORK/limits" bash "$STATUS" 98922 --watch --interval 5 --max-wait 3 >/dev/null 2>&1
+check "a request of --watch lasts no longer than the rest of --max-wait" "" "$(awk '$1 > 3' "$WORK/limits")"
+check "the limit was read" yes "$([[ -s "$WORK/limits" ]] && echo yes)"
 
 rm "$DATA/detail"
 bash "$STATUS" 98922 >/dev/null 2>&1

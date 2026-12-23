@@ -88,6 +88,7 @@ echo note >"$core/notes.txt"
 bash "$GATES" "$core" >/dev/null 2>"$WORK/err"
 check "an untracked file stops the run with exit 2" 2 "$?"
 check "nothing ran" "" "$(cat "$CALLS")"
+check "an untracked file is found although Git is told to hide it" 2 "$(git -C "$core" config status.showUntrackedFiles no; bash "$GATES" "$core" >/dev/null 2>&1; echo $?; git -C "$core" config --unset status.showUntrackedFiles)"
 check "the file is named" 1 "$(grep -c 'notes.txt' "$WORK/err")"
 rm "$core/notes.txt"
 check "without a deleted file no restore is offered" 0 "$(grep -c 'git restore' "$WORK/err")"
@@ -112,12 +113,16 @@ needs() { # needs <changed file> <suite>...
 }
 needs composer.json composerValidate
 needs composer.lock composerValidate
+needs Build/composer/composer.dist.json composerValidate
+needs .editorconfig lintHtml
 needs a.ts lintTypescript checkGruntClean
 needs a.scss lintScss checkGruntClean
 needs Build/a.txt lintTypescript lintScss lintHtml checkGruntClean
 needs typo3/sysext/core/Documentation/a.rst checkRstRenderingChanged
 check "--all skips nothing" 0 "$(bash "$GATES" --all --list "$core" | grep -c '^skip')"
 
+TMPDIR="$WORK/none" bash "$GATES" "$core" >/dev/null 2>&1
+check "no directory for the logs exits 2" 2 "$?"
 bash "$GATES" "$WORK" >/dev/null 2>&1
 check "a directory that is no Core checkout exits 2" 2 "$?"
 

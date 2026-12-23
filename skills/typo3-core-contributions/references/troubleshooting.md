@@ -359,7 +359,7 @@ The web UI does the same through "Start Review" in the ⋮ menu.
 
 `gerrit review` has no `--ready` and no `--wip` option, both are rejected; the
 state goes in as JSON. The call prints nothing when it succeeds, so read the
-state back: `scripts/gerrit-status.sh 12345`.
+state back with this skill's `scripts/gerrit-status.sh 12345`.
 
 Fix the CI before marking ready — a reviewer's first look at a red patch is a
 wasted one.
@@ -371,7 +371,7 @@ wasted one.
 - Rebased on current `main`
 - `git diff --cached --name-only | grep composer.lock` comes back empty
 - `./Build/Scripts/runTests.sh -s unit` passes locally
-- `scripts/run-core-gates.sh` passes: the integrity checks of the Core pipeline,
+- this skill's `scripts/run-core-gates.sh` passes, called from the checkout: the integrity checks of the Core pipeline,
   read from the checkout, for example phpstan, CGL, `normalizeXliff`, `checkRst`
 
 ## Quick diagnostics

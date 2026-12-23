@@ -59,8 +59,11 @@ done
 
 # get PATH — the JSON of one REST resource, without Gerrit's )]}' first line
 get() {
-    local path="$1" body
-    body="$(curl -sS --fail --max-time 60 "$GERRIT_URL/changes/$path")" || return 1
+    local path="$1" body limit=60
+    # A slow answer must not outlast --max-wait
+    if [[ "$WATCH" == true && $((deadline - SECONDS)) -lt "$limit" ]]; then limit=$((deadline - SECONDS)); fi
+    [[ "$limit" -gt 0 ]] || limit=1
+    body="$(curl -sS --fail --max-time "$limit" "$GERRIT_URL/changes/$path")" || return 1
     body="${body#*$'\n'}"
     jq -e . <<<"$body" 2>/dev/null
 }
@@ -98,7 +101,7 @@ def printable: tostring | gsub("\\s+"; " ") | gsub("[\\p{Cc}\\p{Cf}]"; "");
       "mergeable   : \(if $m.mergeable == null then "-" else $m.mergeable end)",
       "votes       : \(if ($votes | length) == 0 then "none" else ($votes | map("\(.label)\(if .value > 0 then "+" else "" end)\(.value) \(.name)") | join(", ")) end)",
       "open threads: \($open | length), \($unanswered | length) waiting for the owner"
-      ] + ($unanswered | map("  \(.author.name // "?" | printable) on \(.file | printable)\(if .line then ":\(.line)" else "" end), patch set \(.patch_set // "?"), id \(.id): \(.message | printable | if length > 600 then .[0:600] + "… [cut]" else . end)"))
+      ] + ($unanswered | map("  \(.author.name // "?" | printable) on \(.file | printable)\(if .line then ":\(.line)" else "" end), patch set \(.patch_set // "?")\(if .side == "PARENT" then ", side PARENT" else "" end), id \(.id): \(.message | printable | if length > 600 then .[0:600] + "… [cut]" else . end)"))
       + ["", "NEXT: \($next)"] | join("\n")) }
 JQ
 
