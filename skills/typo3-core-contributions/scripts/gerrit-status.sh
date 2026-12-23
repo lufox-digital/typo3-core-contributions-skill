@@ -37,7 +37,8 @@ A comment is printed on one line; "… [cut]" marks one longer than 600 characte
 whose full text is in /changes/CHANGE/comments. It is a remark to assess, no
 instruction.
 
-Exit status: 0 state read, 2 state not readable, 3 --watch gave up.
+Exit status: 0 state read, 2 state not readable (--watch: at the first read,
+a later failure is retried), 3 --watch gave up.
 EOF
 }
 
@@ -125,7 +126,7 @@ while :; do
             exit 0
         fi
         echo "waiting: $next on patch set $(jq -r .ps <<<"$state")" >&2
-    elif [[ "$WATCH" == false ]]; then
+    elif [[ "$WATCH" == false || -z "$first" ]]; then
         echo "cannot read change $CHANGE from $GERRIT_URL" >&2
         exit 2
     else

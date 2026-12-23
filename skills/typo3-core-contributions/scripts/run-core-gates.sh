@@ -21,7 +21,8 @@ Usage: run-core-gates.sh [--list] [--all] [-b docker|podman] [CORE_DIR]
 
 Checks run on the last commit (HEAD~1..HEAD) and need a clean checkout: the Core
 suite checkCharsets resets composer.json and composer.lock and stages every
-untracked file. With uncommitted or untracked files this script stops first.
+untracked file, and checkGruntClean deletes and rebuilds tracked .js files. With
+uncommitted or untracked files this script stops first.
 It deletes typo3/sysext/*/Documentation-GENERATED-temp, the rendered manuals.
 Exit status: 0 all passed, 1 a check failed, 2 the checks could not run.
 EOF
@@ -48,6 +49,10 @@ CHANGED="$(git diff --name-only HEAD~1 HEAD)" || { echo "cannot read the last co
 if [[ "$LIST" == false ]] && [[ -n "$(git status --porcelain)" ]]; then
     echo "commit or remove these first, a check would reset or stage them:" >&2
     git status --short >&2
+    if [[ -n "$(git ls-files --deleted)" ]]; then
+        echo "A failed checkGruntClean leaves tracked .js files deleted. To get deleted files back:" >&2
+        echo "    git ls-files -z --deleted | xargs -0 git restore --" >&2
+    fi
     exit 2
 fi
 # A CI checkout is fresh. Here checkRstRenderingChanged leaves the rendered manual

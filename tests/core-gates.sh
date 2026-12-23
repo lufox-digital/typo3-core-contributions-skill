@@ -32,6 +32,10 @@ integration pre-merge:
     - Build/Scripts/runTests.sh -s composerInstall -p 8.5
     - Build/Scripts/runTests.sh -s normalizeXliff -n -p 8.5
     - Build/Scripts/runTests.sh -s lintHtml
+    - Build/Scripts/runTests.sh -s lintTypescript
+    - Build/Scripts/runTests.sh -s lintScss
+    - Build/Scripts/runTests.sh -s checkGruntClean
+    - Build/Scripts/runTests.sh -s checkRstRenderingChanged
 phpstan pre-merge:
   script:
     - Build/Scripts/runTests.sh -s phpstan -p 8.5  -- --no-progress
@@ -45,6 +49,7 @@ chmod +x "$core/Build/Scripts/runTests.sh"
 export CALLS="$WORK/calls"
 g() { git -C "$core" -c user.name=t -c user.email=t@example.org -c commit.gpgsign=false "$@" >/dev/null; }
 printf 'vendor/\nDocumentation-GENERATED-temp\n' >"$core/.gitignore"
+mkdir -p "$core/typo3/sysext/core/Documentation" && touch "$core/typo3/sysext/core/Documentation/Index.rst"
 g init -q -b main && g add . && g commit -m base
 echo x >"$core/a.php" && g add . && g commit -m php
 
@@ -76,6 +81,7 @@ bash "$GATES" --list "$core" >/dev/null
 check "--list deletes no rendered manual" yes "$([[ -d "$rendered" ]] && echo yes)"
 bash "$GATES" "$core" >/dev/null
 check "a rendered manual of an earlier run is deleted" "" "$([[ -d "$rendered" ]] && echo yes)"
+check "the source of the manual stays" yes "$([[ -f "$core/typo3/sysext/core/Documentation/Index.rst" ]] && echo yes)"
 
 : >"$CALLS"
 echo note >"$core/notes.txt"
@@ -84,9 +90,27 @@ check "an untracked file stops the run with exit 2" 2 "$?"
 check "nothing ran" "" "$(cat "$CALLS")"
 check "the file is named" 1 "$(grep -c 'notes.txt' "$WORK/err")"
 rm "$core/notes.txt"
+check "without a deleted file no restore is offered" 0 "$(grep -c 'git restore' "$WORK/err")"
+rm "$core/a.php"
+bash "$GATES" "$core" >/dev/null 2>"$WORK/err"
+check "a deleted tracked file stops the run and the way back is named" "2 1" "$? $(grep -c 'git restore' "$WORK/err")"
+g checkout -- a.php
 
 echo '<p/>' >"$core/a.html" && g add a.html && g commit -m html
 check "an HTML change needs lintHtml" 1 "$(bash "$GATES" --list "$core" | grep -c '^run   -s lintHtml')"
+needs() { # needs <changed file> <suite>...
+    local path="$1" suite listed
+    shift
+    mkdir -p "$(dirname "$core/$path")" && echo x >"$core/$path" && g add . && g commit -m "$path"
+    listed="$(bash "$GATES" --list "$core")"
+    for suite; do check "$path needs $suite" 1 "$(grep -c "^run   -s $suite" <<<"$listed")"; done
+}
+needs composer.json composerValidate
+needs composer.lock composerValidate
+needs a.ts lintTypescript checkGruntClean
+needs a.scss lintScss checkGruntClean
+needs Build/a.txt lintTypescript lintScss lintHtml checkGruntClean
+needs typo3/sysext/core/Documentation/a.rst checkRstRenderingChanged
 check "--all skips nothing" 0 "$(bash "$GATES" --all --list "$core" | grep -c '^skip')"
 
 bash "$GATES" "$WORK" >/dev/null 2>&1

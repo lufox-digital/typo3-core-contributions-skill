@@ -119,6 +119,38 @@ cp -R "$DATA" "$DATA.next"
 DATA="$DATA.next" state false 1 1
 check "--watch returns on a new vote" wait-for-review "$(next --watch --interval 1 --max-wait 3)"
 rm -r "$DATA.next"
+
+# Each of these states still says wait, or would without the change.
+state false 0 0
+cp -R "$DATA" "$DATA.next"
+echo '{"mergeable": false}' >"$DATA.next/mergeable"
+check "--watch returns on a conflict before CI has voted" rebase "$(next --watch --interval 1 --max-wait 3)"
+rm -r "$DATA.next"
+echo '{"mergeable": true}' >"$DATA/mergeable"
+cp -R "$DATA" "$DATA.next"
+jq '.revisions[]._number = 19' "$DATA/detail" >"$DATA.next/detail"
+check "--watch returns on a new patch set" wait-for-ci "$(next --watch --interval 1 --max-wait 3)"
+rm -r "$DATA.next"
+cp -R "$DATA" "$DATA.next"
+comment c1 $OWNER false 01 | DATA="$DATA.next" comments
+check "--watch returns on a new comment" wait-for-ci "$(next --watch --interval 1 --max-wait 3)"
+rm -r "$DATA.next"
+echo '{}' >"$DATA/comments"
+cp -R "$DATA" "$DATA.next"
+echo broken >"$DATA.next/detail"
+bash "$STATUS" 98922 --watch --interval 1 --max-wait 2 >/dev/null 2>&1
+check "--watch retries a failed read after a successful one" 3 "$?"
+rm -r "$DATA.next"
+
+# Text of other people: the subject, a voter, a commenter and a file name.
+state false 1 1
+jq '.subject = "s\u001b[31m" | .labels["Code-Review"].all[0].name = "v\u001b[31m"' "$DATA/detail" >"$DATA/x" && mv "$DATA/x" "$DATA/detail"
+comment c1 $REVIEWER true 01 | jq '{"f\u001b[31m.php": [.author.name = "a\u001b[31m"]}' >"$DATA/comments"
+check "no name, subject or file sends an escape sequence" 0 "$(bash "$STATUS" 98922 | grep -c "$(printf '\033')")"
+comment c1 $REVIEWER true 01 | jq '{"a.php": [.message = ("x" * 200000)]}' >"$DATA/comments"
+check "a discussion longer than one argument may be is read" answer-comments "$(next)"
+echo '{}' >"$DATA/comments"
+
 state true 0 0
 bash "$STATUS" 98922 --watch --interval 5 --max-wait 1 >/dev/null 2>&1
 check "--watch gives up with exit 3" 3 "$?"
@@ -126,6 +158,8 @@ check "--watch gives up with exit 3" 3 "$?"
 rm "$DATA/detail"
 bash "$STATUS" 98922 >/dev/null 2>&1
 check "an unreadable change exits 2" 2 "$?"
+bash "$STATUS" 98922 --watch --interval 1 --max-wait 2 >/dev/null 2>&1
+check "an unreadable change exits 2 with --watch too" 2 "$?"
 bash "$STATUS" >/dev/null 2>&1
 check "a missing change number exits 2" 2 "$?"
 
