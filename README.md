@@ -317,7 +317,7 @@ To improve this skill:
 
 `tests/` holds one offline test file per script group. Each runs the shipped script as a user would, with stub `curl` and `ssh` commands first in `PATH`, a throw-away Git configuration and temporary directories, so no test reaches forge.typo3.org, git.typo3.org or review.typo3.org:
 
-- `tests/validate-commit-message.sh`: subject types including `[!!!]` breaking changes, the `Resolves:` and `Releases:` footers, the `EXT:` warning and the body line length.
+- `tests/validate-commit-message.sh`: subject types including `[!!!]` breaking changes, the `Resolves:` and `Releases:` footers, the `EXT:` warning, the body line length and `--ready` for a change that goes to review.
 - `tests/create-commit-message.sh`: the generated subject and footers, a validator run over each generated message, and the `--output` confinement.
 - `tests/t3o-gitlab.sh`: argument parsing, the draft-prefix rule, the pipeline wait budget and the refusal of non-numeric ids.
 - `tests/forge-scripts.sh`: the request `create-forge-issue.sh` and `query-forge-metadata.sh` send, driven through a terminal with `script`.

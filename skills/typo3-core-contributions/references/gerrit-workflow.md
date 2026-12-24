@@ -928,8 +928,8 @@ git rebase -i origin/main
 
 | Action | Command |
 |--------|---------|
-| Push new patch | `git push origin HEAD:refs/for/main%wip` |
-| Update patch | `git commit --amend && git push origin HEAD:refs/for/main` |
+| Push new patch | message check (step 6 in `SKILL.md`), then `git push origin HEAD:refs/for/main%wip` |
+| Update patch | step 10 in `SKILL.md`: `git commit --amend`, message check, push |
 | Rebase on main | `git fetch origin && git rebase origin/main` |
 | Abort rebase | `git rebase --abort` |
 | Continue rebase | `git rebase --continue` |

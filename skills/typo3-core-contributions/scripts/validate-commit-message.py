@@ -66,7 +66,10 @@ class CommitMessageValidator:
 
         # Check for commit type; a breaking change puts [!!!] in front of it,
         # as in "[!!!][FEATURE] Remove ..." (references/commit-message-format.md)
-        type_pattern = r"^(?:\[!!!\])?\[(BUGFIX|FEATURE|TASK|DOCS|SECURITY)\]"
+        # and a work in progress [WIP], as the Core AGENTS.md describes it.
+        type_pattern = (
+            r"^(?:\[WIP\])?(?:\[!!!\])?\[(BUGFIX|FEATURE|TASK|DOCS|SECURITY)\]"
+        )
         match = re.match(type_pattern, subject)
 
         if not match:
@@ -82,7 +85,7 @@ class CommitMessageValidator:
             self.errors.append("Put a space between the commit type and the subject")
 
         # Check for breaking change prefix
-        if subject.startswith("[!!!]") and commit_type == "BUGFIX":
+        if BREAKING_PREFIX in match.group() and commit_type == "BUGFIX":
             self.warnings.append(
                 "Breaking changes are unusual for BUGFIX. Consider using FEATURE or TASK"
             )
@@ -157,7 +160,13 @@ class CommitMessageValidator:
                 if line.startswith("Resolves:"):
                     has_resolves = True
                     # Validate issue number format
-                    if not re.match(r"^Resolves:\s+#\d+", line):
+                    placeholder = re.match(r"^Resolves: #\?+$", line)
+                    if placeholder and self.lines[0].startswith("[WIP]"):
+                        self.warnings.append(
+                            f"Line {i + 1}: Put the issue number here and remove [WIP] "
+                            "before the change is ready for review"
+                        )
+                    elif not re.match(r"^Resolves:\s+#\d+", line):
                         self.errors.append(
                             f"Line {i + 1}: Resolves must reference issue number: 'Resolves: #12345'"
                         )
@@ -242,6 +251,11 @@ def main():
     parser.add_argument(
         "--strict", action="store_true", help="Treat warnings as errors"
     )
+    parser.add_argument(
+        "--ready",
+        action="store_true",
+        help="Reject [WIP] and its issue placeholder: the change goes to review",
+    )
 
     args = parser.parse_args()
 
@@ -273,6 +287,11 @@ def main():
     # Validate
     validator = CommitMessageValidator(message)
     _is_valid, errors, warnings = validator.validate()
+    if args.ready and validator.lines[0].startswith("[WIP]"):
+        errors.append(
+            "A change for review needs a real issue number in Resolves: "
+            "and no [WIP] in the subject"
+        )
 
     # Print results
     print("=" * 60)

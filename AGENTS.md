@@ -54,6 +54,7 @@ No Makefile or npm scripts. Key scripts live in `skills/typo3-core-contributions
 - `uv run skills/typo3-core-contributions/scripts/create-commit-message.py` — generate compliant commit messages
 - `uv run skills/typo3-core-contributions/scripts/t3o-gitlab.py` — git.typo3.org helper: access level, issues, merge requests (create, update, show, list, discussions), pipelines (status, wait, failures), links, bot-wall probe
 - `rc=0; for t in tests/*.sh; do bash "$t" || rc=1; done; exit $rc` — offline tests for the scripts; CI runs them in Skill Tests (`tests.yml`)
+- `B=$(mktemp) && git show origin/main:evals/evals.json > "$B" && EVALS_BASE_FILE="$B" bash <skill-repo skill>/scripts/validate-evals.sh evals/evals.json` — the required check Eval Validation; run it after a change to `evals/`
 
 ## Rules
 
