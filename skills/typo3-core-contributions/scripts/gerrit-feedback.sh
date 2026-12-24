@@ -66,13 +66,15 @@ def stamp: "\(.[0:10])T\(.[11:19])Z";
   ([$c | to_entries[] | .key as $f | .value[] | . + {file: $f}]) as $all
 | ($all | map({(.id): .}) | add // {}) as $byId
 | def root: . as $x | if ($x.in_reply_to // null) != null and $byId[$x.in_reply_to] then ($byId[$x.in_reply_to] | root) else $x.id end;
-  ($all | group_by(root) | map({(.[0] | root): (max_by(.updated) | .unresolved != true)}) | add // {}) as $resolved
+  ($all | group_by(root) | map({(.[0] | root): max_by(.updated)}) | add // {}) as $latest
 | { url: $url, status: "fetched", title: ($d.subject | oneline),
     state: ($d.status + (if $d.work_in_progress == true then " (WIP)" else "" end)),
     findings: (
       ($all | map({source: (if .file == "/PATCHSET_LEVEL" then "review-comment" else "review-thread" end),
           author: (.author | who), author_class: (.author | class), created_at: (.updated | stamp),
-          body: (.message | text), url: "\($url)/comment/\(.id)/", resolved: $resolved[root],
+          body: (.message | text), url: "\($url)/comment/\(.id)/", resolved: ($latest[root].unresolved != true),
+          # retro-skill drops a comment older than the session unless its thread went on later
+          last_activity: ($latest[root].updated | stamp),
           path: (if .file == "/PATCHSET_LEVEL" then null else (.file | oneline) end), line: .line,
           commit_after: later(.updated)}))
       + ([$d.messages[] | select(.author)
