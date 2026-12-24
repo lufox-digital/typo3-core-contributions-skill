@@ -251,6 +251,11 @@ def main():
     parser.add_argument(
         "--strict", action="store_true", help="Treat warnings as errors"
     )
+    parser.add_argument(
+        "--ready",
+        action="store_true",
+        help="Reject [WIP] and its issue placeholder: the change goes to review",
+    )
 
     args = parser.parse_args()
 
@@ -282,6 +287,11 @@ def main():
     # Validate
     validator = CommitMessageValidator(message)
     _is_valid, errors, warnings = validator.validate()
+    if args.ready and validator.lines[0].startswith("[WIP]"):
+        errors.append(
+            "A change for review needs a real issue number in Resolves: "
+            "and no [WIP] in the subject"
+        )
 
     # Print results
     print("=" * 60)

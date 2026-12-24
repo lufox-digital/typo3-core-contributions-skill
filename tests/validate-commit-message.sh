@@ -106,6 +106,13 @@ write placeholder.txt '[BUGFIX] Mark multi checkbox groups as a group'
 sed -i 's/^Resolves:.*/Resolves: #?/' "$WORK/placeholder.txt"
 python3 "$SCRIPT" --file "$WORK/placeholder.txt" >/dev/null 2>&1
 check "rejects the issue placeholder without [WIP]" 1 "$?"
+python3 "$SCRIPT" --ready --file "$WORK/wip.txt" >/dev/null 2>&1
+check "--ready rejects a [WIP] commit with the placeholder" 1 "$?"
+python3 "$SCRIPT" --ready --file "$WORK/wipbreaking.txt" >/dev/null 2>&1
+check "--ready rejects a [WIP] commit with an issue number" 1 "$?"
+write ready.txt '[TASK] Mark multi checkbox groups as a group'
+python3 "$SCRIPT" --ready --file "$WORK/ready.txt" >/dev/null 2>&1
+check "--ready accepts a finished message" 0 "$?"
 
 # Body lines are wrapped at 72 characters, lines carrying a URL excepted. The
 # check existed but was never called. It warns, so the exit code stays 0.
