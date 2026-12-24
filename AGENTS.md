@@ -24,6 +24,7 @@
 │   └── scripts/                         # Automation scripts
 │       ├── create-commit-message.py
 │       ├── create-forge-issue.sh
+│       ├── gerrit-feedback.sh
 │       ├── gerrit-status.sh
 │       ├── query-forge-metadata.sh
 │       ├── run-core-gates.sh
@@ -50,6 +51,7 @@ No Makefile or npm scripts. Key scripts live in `skills/typo3-core-contributions
 - `bash skills/typo3-core-contributions/scripts/setup-typo3-coredev.sh` — automated TYPO3 Core dev environment setup
 - `bash skills/typo3-core-contributions/scripts/run-core-gates.sh --list <Core checkout>` — integrity checks of the Core pre-merge pipeline; without `--list` it runs them in containers
 - `bash skills/typo3-core-contributions/scripts/gerrit-status.sh <change>` — votes, conflicts, open threads and next step of a Gerrit change
+- `bash skills/typo3-core-contributions/scripts/gerrit-feedback.sh <change>` — review comments of Gerrit changes as JSON for the `--feedback-file` option of retro-skill
 - `uv run skills/typo3-core-contributions/scripts/validate-commit-message.py` — validate commit message format
 - `uv run skills/typo3-core-contributions/scripts/create-commit-message.py` — generate compliant commit messages
 - `uv run skills/typo3-core-contributions/scripts/t3o-gitlab.py` — git.typo3.org helper: access level, issues, merge requests (create, update, show, list, discussions), pipelines (status, wait, failures), links, bot-wall probe

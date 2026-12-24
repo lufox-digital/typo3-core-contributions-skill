@@ -145,6 +145,7 @@ skills/typo3-core-contributions/
 └── scripts/
     ├── create-commit-message.py     # Commit message generator
     ├── create-forge-issue.sh        # Interactive Forge issue creation
+    ├── gerrit-feedback.sh           # Review comments of Gerrit changes as JSON
     ├── gerrit-status.sh             # State of a Gerrit change and the next step
     ├── query-forge-metadata.sh      # Forge trackers and categories
     ├── run-core-gates.sh            # Integrity checks of the Core pipeline, locally
@@ -323,6 +324,7 @@ To improve this skill:
 - `tests/forge-scripts.sh`: the request `create-forge-issue.sh` and `query-forge-metadata.sh` send, driven through a terminal with `script`.
 - `tests/verify-prerequisites.sh`: the checks against a configured and a misconfigured checkout.
 - `tests/core-gates.sh`: `run-core-gates.sh` against a small repository with the layout of a Core checkout and a stub `runTests.sh`.
+- `tests/gerrit-feedback.sh`: which comments and messages of a change go into the JSON, and a change that cannot be read.
 - `tests/gerrit-status.sh`: the next step for each state of a change, and `--watch`.
 - `tests/setup-typo3-coredev.sh`: the TYPO3 setup step of `setup-typo3-coredev.sh`, without DDEV.
 
