@@ -64,6 +64,9 @@ check "which messages stay, with vote and text but no comment count" \
     "$(query '[.artefacts[0].findings[] | select(.source == "review-message") | .body]' 92025)"
 check "inline comment with place, thread state and next patch set" '["review-thread","rev","human","2026-12-23T10:00:00Z","a.php",40,true,"bbb"]' \
     "$(query '.artefacts[0].findings[] | select(.body == "Rename it") | [.source, .author, .author_class, .created_at, .path, .line, .resolved, .commit_after]' 92025)"
+check "each comment of a thread carries the time of the latest one" \
+    '[["c1","2026-12-24T10:00:00Z"],["c2","2026-12-24T10:00:00Z"],["p1","2026-12-23T10:00:00Z"]]' \
+    "$(query '[.artefacts[0].findings[] | select(.source != "review-message") | [(.url | split("/")[-2]), .last_activity]] | sort' 92025)"
 check "patch set comment is open, without path and escape sequence" '["review-comment",null,false,"Needs\ta\nchangelog[31m"]' \
     "$(query '.artefacts[0].findings[] | select(.source == "review-comment") | [.source, .path, .resolved, .body]' 92025)"
 check "the owner is self" '["owner"]' "$(query '[.artefacts[0].findings[] | select(.author_class == "self") | .author] | unique' 92025)"

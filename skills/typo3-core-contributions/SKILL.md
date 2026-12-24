@@ -59,7 +59,7 @@ ${CLAUDE_SKILL_DIR}/scripts/run-core-gates.sh   # phpstan, CGL, XLIFF, RST, YAML
 | Push to Gerrit | step 6: message check `&&` `git push origin HEAD:refs/for/main%wip` |
 | Mark ready | `echo '{"ready": true}' \| ssh -p 29418 <user>@review.typo3.org gerrit review --json <change>,<patchset>`, or Gerrit UI "Start Review" |
 | State and next step of a change | `${CLAUDE_SKILL_DIR}/scripts/gerrit-status.sh <change> [--watch]` |
-| Review comments as JSON, for example for a retrospective | `${CLAUDE_SKILL_DIR}/scripts/gerrit-feedback.sh <change> [<change> ...]` |
+| Review comments as JSON, for example for a retrospective | `${CLAUDE_SKILL_DIR}/scripts/gerrit-feedback.sh <change> [<change> ...]`; add `--self <your Gerrit username>` when you reviewed somebody else's change |
 | Integrity checks as in CI | `${CLAUDE_SKILL_DIR}/scripts/run-core-gates.sh [--list] [-b docker] [CORE_DIR]` |
 | Rebase | `git fetch origin && git rebase origin/main` |
 | Cherry-pick patch | `git fetch https://review.typo3.org/Packages/TYPO3.CMS.git refs/changes/XX/NNNNN/N && git cherry-pick FETCH_HEAD` |
