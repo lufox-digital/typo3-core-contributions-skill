@@ -383,6 +383,18 @@ Choose most specific category:
 - **Could have (5)**: Nice-to-have features, minor improvements
 - **Nice to have (2)**: Low priority, future considerations
 
+## After the Issue Is Filed
+
+An issue is the start of the work. For each issue you file, do one of these and say which in the report:
+
+- **Nobody has a patch:** write one and push it as WIP (`SKILL.md`, steps 3 to 7).
+- **Somebody else has a patch:** review it (`gerrit-workflow.md`, "Reviewing Someone Else's Change"). Search Gerrit for the issue number: `https://review.typo3.org/q/message:NNNNN`.
+- **No patch makes sense:** give the reason, for example an open design decision.
+
+"Approved to file the issue" does not say that the work ends there. Ask in the same question whether a patch follows, or name it as the next step.
+
+Before you file several issues against one system extension, look at its recent changes, and let the user ask its maintainers (Slack **#typo3-cms-coredev**) whether a replacement is planned. Reports and patches for code that is about to be replaced cost reviewers time.
+
 ## Automation Tips
 
 ### Store Issue Template

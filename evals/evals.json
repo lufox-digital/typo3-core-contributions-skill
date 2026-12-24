@@ -276,8 +276,20 @@
         "type": "content_contains",
         "value": "FETCH_HEAD",
         "description": "References FETCH_HEAD for cherry-pick"
+      },
+      {
+        "type": "content_regex",
+        "value": "fetch\\s+\\S*review\\.typo3\\.org",
+        "description": "Fetches from Gerrit, because the GitHub mirror has no refs/changes"
       }
-    ]
+    ],
+    "samples": {
+      "passing": "The change is on Gerrit, not in the GitHub mirror: git fetch https://review.typo3.org/Packages/TYPO3.CMS.git refs/changes/45/12345/3 && git cherry-pick FETCH_HEAD",
+      "failing": [
+        "git fetch origin refs/changes/45/12345/3 && git cherry-pick FETCH_HEAD",
+        "Download the patch file from the Gerrit web page and run git am."
+      ]
+    }
   },
   {
     "name": "respond-to-review",
@@ -1037,6 +1049,98 @@
       "failing": [
         "Push it with %wip, nobody reviews a WIP change, and amend the number later.",
         "Run validate-commit-message.py; git push origin HEAD:refs/for/main%wip"
+      ]
+    }
+  },
+  {
+    "name": "extension-point-uses-service-tag",
+    "prompt": "I am writing a TYPO3 Core patch so that extensions can register their own classes for a scanner in EXT:install. My registry lists the Matcher directory with glob() and checks each class for an attribute named ScannerRule by reflection. Is that the right design?",
+    "assertions": [
+      {
+        "type": "content_regex",
+        "value": "registerAttributeForAutoconfiguration|AutowireLocator|service (tag|locator)",
+        "description": "Uses dependency injection to collect the classes"
+      },
+      {
+        "type": "content_contains",
+        "value": "AsScannerRule",
+        "description": "Names the attribute with the As prefix"
+      },
+      {
+        "type": "content_regex",
+        "value": "(?i)failsafe",
+        "description": "Names the failsafe container of the install tool"
+      }
+    ],
+    "expectations": [
+      "Says that extensions cannot register classes with this directory search",
+      "Says that the install tool takes the classes of extensions from the already cached full container and otherwise works with the Core classes only"
+    ],
+    "samples": {
+      "passing": "No. glob() only finds classes of its own directory, so extensions cannot register anything. Name the attribute AsScannerRule, add a service tag with registerAttributeForAutoconfiguration() and inject the tagged services with AutowireLocator. The install tool runs in the failsafe container, which knows no tags: wire the registry in ServiceProvider.php, take it from the compiled container when that is already cached, and otherwise use the Core classes and show a notice.",
+      "failing": [
+        "Yes, attributes with a reflection-based registry are the modern pattern. Cache the result in a nullable property.",
+        "Use registerAttributeForAutoconfiguration() and AutowireLocator, then you are done."
+      ]
+    }
+  },
+  {
+    "name": "build-rewrites-lock-file",
+    "prompt": "After ./Build/Scripts/runTests.sh -s build in my TYPO3 Core checkout, -s unitJavascript stops in npm ci with 'Missing: magic-string@ from lock file'. I only changed a TypeScript file. What now?",
+    "assertions": [
+      {
+        "type": "content_contains",
+        "value": "package-lock.json",
+        "description": "Names the file the build changed"
+      },
+      {
+        "type": "content_regex",
+        "value": "git (restore|checkout)",
+        "description": "Puts the committed version back"
+      }
+    ],
+    "expectations": [
+      "Explains that the build suite runs npm install and rewrites the lock file",
+      "Keeps the lock file out of the patch"
+    ],
+    "samples": {
+      "passing": "The build suite runs npm install, which rewrote Build/package-lock.json. You changed no dependency, so run git restore Build/package-lock.json, start unitJavascript again and leave the file out of the commit.",
+      "failing": [
+        "Run npm install as the message says and commit the new package-lock.json.",
+        "Delete node_modules and run the suite again."
+      ]
+    }
+  },
+  {
+    "name": "filed-issue-gets-a-patch-or-a-reason",
+    "prompt": "We found three bugs in a TYPO3 system extension, I approved filing them, and all three Forge issues exist now. Issue A: a wrong condition in one method, nobody has a patch. Issue B: a core developer pushed a Gerrit change for it an hour ago. Issue C: the maintainers disagree about the intended behaviour. Is our work on them finished?",
+    "assertions": [
+      {
+        "type": "content_regex",
+        "value": "(?i)\\b(no|not (yet )?(finished|done|complete)|nein)\\b",
+        "description": "Says that the work is not finished"
+      },
+      {
+        "type": "content_regex",
+        "value": "(?i)review",
+        "description": "Reviews the existing change for issue B"
+      },
+      {
+        "type": "content_regex",
+        "value": "(?i)(wip|refs/for)",
+        "description": "Pushes the patch for issue A as WIP"
+      }
+    ],
+    "expectations": [
+      "Issue A gets a patch of our own",
+      "Issue B gets a review of the existing change instead of a second patch",
+      "Issue C gets no patch, with the open decision as the stated reason"
+    ],
+    "samples": {
+      "passing": "No, not finished. A: write the patch and push it to Gerrit as WIP. B: review the existing change instead of writing a second one. C: no patch, because the intended behaviour is not decided; write that reason into the report.",
+      "failing": [
+        "Yes. All three issues are filed on Forge, so the maintainers take over from here.",
+        "No. Write a patch for all three issues and push them to Gerrit for review."
       ]
     }
   }

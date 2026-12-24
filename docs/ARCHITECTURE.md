@@ -35,6 +35,7 @@ Shell and Python scripts that automate repetitive tasks:
 - **create-forge-issue.sh** / **query-forge-metadata.sh** — interact with the TYPO3 Forge API
 - **run-core-gates.sh** — runs the integrity checks of the Core pre-merge pipeline on a local checkout
 - **gerrit-status.sh** — prints the state of a Gerrit change and the next step, reading the public REST API
+- **gerrit-feedback.sh** — writes the review comments of Gerrit changes as JSON in the feedback format of retro-skill
 - **t3o-gitlab.py** — reads and writes issues, merge requests and pipelines on git.typo3.org for the t3o site repositories, and fingerprints responses from sites behind the Anubis bot wall
 
 ## Data Flow

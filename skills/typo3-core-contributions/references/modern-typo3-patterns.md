@@ -3,330 +3,81 @@
 
 # Modern TYPO3 Core Patterns
 
-Architectural patterns and best practices for TYPO3 Core contributions in v13+.
+How the Core lets classes register themselves, and what reviewers expect from a patch that adds such an extension point. Class names and paths were read on `main` (v15 in development) on 2026-12-24.
 
-## PHP 8 Attributes for Auto-Discovery
+## Registration by Attribute
 
-TYPO3 v13+ uses PHP 8 Attributes for automatic class discovery and registration. This replaces manual configuration arrays and makes code more self-documenting.
+An extension point that takes classes from extensions uses three parts:
 
-### Pattern: Attribute-Based Registration
-
-**Creating a Discovery Attribute:**
+1. an attribute `As<Thing>` in `Classes/Attribute/` of the owning system extension, with the service tag in `TAG_NAME`
+2. `registerAttributeForAutoconfiguration()` in its `Configuration/Services.php`, which adds the tag
+3. a registry that gets the tagged services injected
 
 ```php
-<?php
-
-declare(strict_types=1);
-
-namespace TYPO3\CMS\Install\ExtensionScanner\Php\Matcher;
-
-/**
- * Attribute to mark a class for automatic discovery.
- *
- * @internal This class is only meant to be used within EXT:install
- */
+// Classes/Attribute/AsThing.php
 #[\Attribute(\Attribute::TARGET_CLASS)]
-final class ExtensionScannerMatcher
+final readonly class AsThing
 {
-    public function __construct(
-        public readonly ?string $configurationFile = null
-    ) {}
+    public const string TAG_NAME = 'myext.thing';
+
+    public function __construct(public string $identifier) {}
 }
 ```
 
-**Using the Attribute:**
-
 ```php
-<?php
-
-declare(strict_types=1);
-
-namespace TYPO3\CMS\Install\ExtensionScanner\Php\Matcher;
-
-#[ExtensionScannerMatcher]
-class ArrayDimensionMatcher extends AbstractCoreMatcher
-{
-    // Implementation...
-}
-
-// With custom configuration file
-#[ExtensionScannerMatcher('CustomConfig.php')]
-class SpecialMatcher extends AbstractCoreMatcher
-{
-    // Implementation...
-}
-```
-
-**Registry for Discovery:**
-
-```php
-<?php
-
-declare(strict_types=1);
-
-namespace TYPO3\CMS\Install\ExtensionScanner\Php;
-
-class MatcherRegistry
-{
-    private ?array $matcherClasses = null;
-
-    public function getMatcherClasses(): array
-    {
-        if ($this->matcherClasses !== null) {
-            return $this->matcherClasses;
-        }
-
-        $this->discoverMatchers();
-        return $this->matcherClasses;
-    }
-
-    private function discoverMatchers(): void
-    {
-        $this->matcherClasses = [];
-        $matcherDirectory = GeneralUtility::getFileAbsFileName('EXT:install/Classes/.../Matcher/');
-
-        foreach (glob($matcherDirectory . '*.php') as $phpFile) {
-            $className = 'TYPO3\\CMS\\Install\\...' . pathinfo($phpFile, PATHINFO_FILENAME);
-
-            if (!class_exists($className)) {
-                continue;
-            }
-
-            $reflection = new \ReflectionClass($className);
-
-            // Skip abstract classes
-            if ($reflection->isAbstract()) {
-                continue;
-            }
-
-            // Check for attribute
-            $attributes = $reflection->getAttributes(ExtensionScannerMatcher::class);
-            if (empty($attributes)) {
-                continue;
-            }
-
-            $this->matcherClasses[] = $className;
-        }
-    }
-}
-```
-
-### TYPO3's registerAttributeForAutoconfiguration Pattern
-
-For DI-integrated auto-discovery, TYPO3 uses `registerAttributeForAutoconfiguration()` in `Configuration/Services.php`:
-
-```php
-<?php
-
-declare(strict_types=1);
-
-namespace TYPO3\CMS\Core;
-
-use Symfony\Component\DependencyInjection\ContainerBuilder;
-use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
-
+// Configuration/Services.php
 return static function (ContainerConfigurator $container, ContainerBuilder $containerBuilder) {
-    // Register attribute for auto-tagging
     $containerBuilder->registerAttributeForAutoconfiguration(
-        Attribute\AsEventListener::class,
-        static function (ChildDefinition $definition, AsEventListener $attribute): void {
-            $definition->addTag(AsEventListener::TAG_NAME, [
-                'identifier' => $attribute->identifier,
-                'event' => $attribute->event,
-                'method' => $attribute->method,
-                'before' => $attribute->before,
-                'after' => $attribute->after,
-            ]);
-        }
+        AsThing::class,
+        static function (ChildDefinition $definition, AsThing $attribute): void {
+            $definition->addTag(AsThing::TAG_NAME, ['identifier' => $attribute->identifier]);
+        },
     );
 };
 ```
 
-**Attribute with TAG_NAME constant:**
-
 ```php
-<?php
-
-declare(strict_types=1);
-
-namespace TYPO3\CMS\Core\Attribute;
-
-#[\Attribute(\Attribute::TARGET_CLASS | \Attribute::TARGET_METHOD | \Attribute::IS_REPEATABLE)]
-final class AsEventListener
-{
-    public const TAG_NAME = 'event.listener';
-
-    public function __construct(
-        public readonly ?string $identifier = null,
-        public readonly ?string $event = null,
-        public readonly ?string $method = null,
-        public readonly ?string $before = null,
-        public readonly ?string $after = null,
-    ) {}
-}
+// The registry
+public function __construct(
+    #[AutowireLocator(AsThing::TAG_NAME, indexAttribute: 'identifier')]
+    private readonly ServiceLocator $things,
+) {}
 ```
 
-### When to Use Each Pattern
+`AutowireLocator` creates a service when it is asked for, `AutowireIterator` hands over all of them in order. A service that keeps state per use needs `$definition->setShared(false)`.
 
-| Pattern | Use Case | DI Integration |
-|---------|----------|----------------|
-| Simple Attribute + Registry | Internal discovery, no DI needed | No |
-| registerAttributeForAutoconfiguration | Public API, DI services | Yes |
+Examples to read before writing a new one:
 
-**Real TYPO3 Core Examples:**
-- `AsEventListener` - Event listener registration
-- `AsController` - Backend controller registration
-- `UpgradeWizard` - Upgrade wizard discovery
-- `AsSchedulableTask` - Scheduler task registration
+| Attribute | Registry |
+|---|---|
+| `core/Classes/Attribute/AsRowUpdater.php` | `core/Classes/Upgrades/RowUpdater/RowUpdaterRegistry.php` |
+| `core/Classes/Attribute/AsTextExtractor.php`, `AsFileRenderer.php`, `AsEventListener.php` | see their entries in `core/Configuration/Services.php` |
 
-## Error Handling Patterns
+### Do not search for the classes yourself
 
-### Silent Failure with Graceful Degradation
+A registry that lists a directory with `glob()`, reads the attribute by reflection and calls `new $className()` finds only the classes of its own directory, so an extension cannot register anything, and the created objects get no dependencies injected. The first version of [change 92025](https://review.typo3.org/c/Packages/TYPO3.CMS/+/92025) worked that way. The reviewer asked for the `As` prefix in the name and for Symfony dependency injection with a service locator.
 
-When loading external configuration that might be malformed:
+### The failsafe container knows no tags
 
-```php
-// Load configuration, skip matcher if config file is malformed
-try {
-    $configuration = require $configPath;
-} catch (\Throwable) {
-    // Configuration file has syntax errors or other issues
-    // Skip this matcher rather than crashing the entire scanner
-    continue;
-}
+The install tool and some commands run in the failsafe container (Core `AGENTS.md`, section "Packages + bootstrap"). It is built from the `Classes/ServiceProvider.php` files alone, so neither `Services.php` nor the attribute has an effect there. An extension point that has to work in the install tool therefore needs a second way in `ServiceProvider.php`. Change 92025, still under review on 2026-12-24, does it like this:
 
-// Only add to registry after successful load
-$this->matcherClasses[] = $className;
-$this->matcherConfigurations[$className] = $configuration;
-```
+- take the registry from the compiled container, but only when that container is already cached. Compiling it loads the classes of all extensions, and a class that does not fit the current Core ends in a fatal error that cannot be caught
+- otherwise work with the classes of the Core only, and show a notice that says so
+- keep the Core's own classes listed in the registry, because they must be found without a tag
 
-**Trade-off Consideration:**
-- **Silent failure**: System continues working, but debugging is harder
-- **Recommendation from reviewers**: Add `trigger_error()` or logging:
+Test both containers: a functional test covers the compiled one, a unit test of the service provider the failsafe one.
 
-```php
-try {
-    $configuration = require $configPath;
-} catch (\Throwable $e) {
-    trigger_error(
-        sprintf('Failed to load matcher configuration %s: %s', $configPath, $e->getMessage()),
-        E_USER_WARNING
-    );
-    continue;
-}
-```
+## Code From Extensions Can Fail
 
-## Memoization Pattern
+- Never swallow the error of a foreign class or configuration file. Go on without it and show or log the message.
+- Run foreign code so that it cannot change the result of the Core's own code. In change 92025 a matcher of an extension could stop the traversal and so hide findings of the Core matchers, until each one got a traverser of its own.
 
-Cache expensive operations in nullable properties:
+## PHPStan and Test Assertions
 
-```php
-class MatcherRegistry
-{
-    private ?array $matcherClasses = null;
-    private ?array $matcherConfigurations = null;
-
-    public function getMatcherClasses(): array
-    {
-        if ($this->matcherClasses !== null) {
-            return $this->matcherClasses;
-        }
-
-        $this->discoverMatchers();
-        return $this->matcherClasses;
-    }
-
-    public function getMatcherConfigurations(): array
-    {
-        if ($this->matcherConfigurations !== null) {
-            return $this->matcherConfigurations;
-        }
-
-        $this->discoverMatchers();
-        return $this->matcherConfigurations;
-    }
-
-    private function discoverMatchers(): void
-    {
-        // Populate both arrays in single discovery pass
-        $this->matcherClasses = [];
-        $this->matcherConfigurations = [];
-        // ... discovery logic
-    }
-}
-```
-
-**Benefits:**
-- Lazy initialization (only compute when needed)
-- Single computation even with multiple calls
-- Atomic population (both arrays filled together)
-
-## Convention over Configuration
-
-**File naming conventions:**
-- Matcher class `ArrayDimensionMatcher` → Config file `ArrayDimensionMatcher.php`
-- Override via attribute: `#[ExtensionScannerMatcher('CustomConfig.php')]`
-
-```php
-// Determine configuration file name
-$configFile = $attribute->configurationFile ?? $reflection->getShortName() . '.php';
-$configPath = $configurationDirectory . $configFile;
-```
-
-## PHPStan Level 9+ Compatibility
-
-### Test-Specific Ignore Patterns
-
-When tests validate runtime behavior that PHPStan already knows from types:
-
-```php
-#[Test]
-public function allDiscoveredMatcherClassesExtendAbstractCoreMatcher(): void
-{
-    $subject = new MatcherRegistry();
-    $result = $subject->getMatcherClasses();
-
-    foreach ($result as $matcherClass) {
-        // @phpstan-ignore staticMethod.alreadyNarrowedType
-        self::assertTrue(
-            is_subclass_of($matcherClass, AbstractCoreMatcher::class), // @phpstan-ignore function.alreadyNarrowedType
-            sprintf('%s should extend AbstractCoreMatcher', $matcherClass)
-        );
-    }
-}
-```
-
-**Common identifiers:**
-- `staticMethod.alreadyNarrowedType` - For assertTrue/assertFalse/assertIsArray
-- `function.alreadyNarrowedType` - For is_subclass_of/is_array/is_string
-
-## Code Review Insights
-
-From real TYPO3 Core review feedback:
-
-### Multi-Model Consensus Findings
-
-**Strengths typically approved:**
-- Modern PHP 8 patterns (attributes, named arguments, constructor promotion)
-- Strong typing with `declare(strict_types=1)`
-- Memoization for expensive operations
-- Convention-over-configuration approaches
-
-**Common review concerns:**
-1. **Silent failures** - Reviewers prefer logging/trigger_error over silent catch
-2. **Test brittleness** - `assertCount(22)` breaks when matchers added; prefer `assertGreaterThan(0)`
-3. **Flat directory assumption** - Document if subdirectories aren't supported
-4. **DI bypass** - `new $class()` prevents future service injection
-
-### Reviewer Expectations
-
-- **Architectural alignment**: Use framework patterns, don't reinvent
-- **Study existing code**: Match patterns in affected areas
-- **Multiple revisions normal**: 7-24 patch sets common for complex features
-- **Documentation**: Comment non-obvious design decisions
+- An assertion about something the types already say is reported as `staticMethod.alreadyNarrowedType` or `function.alreadyNarrowedType`. Assert behaviour instead, or put `@phpstan-ignore <identifier>` on the line when the check is meant for later changes.
+- Do not assert the total number of registered classes. The next patch that adds one breaks the test.
 
 ## Resources
 
-- [TYPO3 Core Coding Guidelines](https://docs.typo3.org/m/typo3/reference-coreapi/main/en-us/CodingGuidelines/)
-- [PHP 8 Attributes RFC](https://wiki.php.net/rfc/attributes_v2)
-- [Symfony DI Auto-configuration](https://symfony.com/doc/current/service_container/tags.html#autoconfiguring-tags)
+- [TYPO3 dependency injection](https://docs.typo3.org/m/typo3/reference-coreapi/main/en-us/ApiOverview/DependencyInjection/Index.html)
+- [Symfony: service tags and autoconfiguration](https://symfony.com/doc/current/service_container/tags.html)

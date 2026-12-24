@@ -158,7 +158,7 @@ to the current patchset, or the Change-Id changed — in which case the push
 created a *separate* review, and the push output names its URL.
 
 ```bash
-git fetch origin refs/changes/XX/XXXX/X
+git fetch https://review.typo3.org/Packages/TYPO3.CMS.git refs/changes/XX/XXXX/X
 git diff FETCH_HEAD           # what Gerrit already has vs. your commit
 ```
 
@@ -251,6 +251,26 @@ every comment except one opened with `/*!`. This does not hold for TypeScript,
 where a comment can reach the generated JavaScript, and a SCSS change that
 reaches no output (inside an unused mixin, say) leaves the CSS as it was.
 When in doubt, rebuild and let `git status` show whether anything changed.
+
+### Problem: "couldn't find remote ref refs/changes/…"
+
+`origin` points to the GitHub mirror, also after `setup-typo3-coredev.sh`, which sends only pushes to Gerrit. The mirror has no `refs/changes`. Name Gerrit in the command:
+
+```bash
+git fetch https://review.typo3.org/Packages/TYPO3.CMS.git refs/changes/XX/NNNNN/N
+```
+
+### Problem: "npm ci" fails after a build with "Missing: magic-string@ from lock file"
+
+`runTests.sh -s build` calls `npm install`, which can rewrite `Build/package-lock.json`. The suites that call `npm ci`, such as `unitJavascript`, then stop because `package.json` and the lock file do not match. On `main` of 2026-12-24 the build removes the four lines of `node_modules/litnano/node_modules/magic-string`, an entry without a version.
+
+Look at the file after each build:
+
+```bash
+git diff --stat HEAD -- Build/package-lock.json
+```
+
+If your patch changes no npm dependency, put the committed version back and keep the file out of the patch: `git restore --source=HEAD --staged --worktree -- Build/package-lock.json`.
 
 ### Problem: "Unit tests failed"
 
