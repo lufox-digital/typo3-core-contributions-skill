@@ -292,8 +292,9 @@ git commit --amend
 **Safe Workflow**:
 ```bash
 # 1. Fetch the latest patchset FIRST
-git fetch origin refs/changes/XX/NNNNN/N   # N = latest patchset number
-# Example: git fetch origin refs/changes/20/92020/3
+# From Gerrit, not from origin: origin is the GitHub mirror, which has no refs/changes
+git fetch https://review.typo3.org/Packages/TYPO3.CMS.git refs/changes/XX/NNNNN/N   # N = latest patchset number
+# XX = last two digits of the change, for example refs/changes/20/92020/3
 
 # 2. Check reviewer's message
 git log -1 --format="%B" FETCH_HEAD
@@ -660,7 +661,7 @@ Findings go into comments, never into the `message` field alone. A `ReviewInput`
 
 ```bash
 # Line numbers refer to the file in the patch set you comment on: read the lines there
-git fetch origin refs/changes/<NN>/<change>/<patchset>
+git fetch https://review.typo3.org/Packages/TYPO3.CMS.git refs/changes/<NN>/<change>/<patchset>
 git show FETCH_HEAD:<path> | grep -nF '<text of the line>'
 # A finding on a deleted line refers to the parent: look it up there and set side: "PARENT" on the comment
 git show FETCH_HEAD~1:<path> | grep -nF '<text of the line>'
@@ -749,7 +750,7 @@ Apply someone else's patch locally:
 
 ```bash
 # From Gerrit download dropdown, copy cherry-pick command
-git fetch origin refs/changes/45/12345/3 && git cherry-pick FETCH_HEAD
+git fetch https://review.typo3.org/Packages/TYPO3.CMS.git refs/changes/45/12345/3 && git cherry-pick FETCH_HEAD
 ```
 
 ### Finding the First Release That Contains a Change
@@ -933,6 +934,6 @@ git rebase -i origin/main
 | Rebase on main | `git fetch origin && git rebase origin/main` |
 | Abort rebase | `git rebase --abort` |
 | Continue rebase | `git rebase --continue` |
-| Cherry-pick | `git fetch origin refs/changes/XX/XXXX/X && git cherry-pick FETCH_HEAD` |
+| Cherry-pick | `git fetch https://review.typo3.org/Packages/TYPO3.CMS.git refs/changes/XX/XXXX/X && git cherry-pick FETCH_HEAD` |
 | Set back to WIP with a new patch set | `git push origin HEAD:refs/for/main%wip` |
 | Test SSH | `ssh -p 29418 <user>@review.typo3.org` |
