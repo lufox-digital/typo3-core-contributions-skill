@@ -267,10 +267,10 @@ git fetch https://review.typo3.org/Packages/TYPO3.CMS.git refs/changes/XX/NNNNN/
 Look at the file after each build:
 
 ```bash
-git diff --stat -- Build/package-lock.json
+git diff --stat HEAD -- Build/package-lock.json
 ```
 
-If your patch changes no npm dependency, put the committed version back and keep the file out of the patch: `git restore Build/package-lock.json`.
+If your patch changes no npm dependency, put the committed version back and keep the file out of the patch: `git restore --source=HEAD --staged --worktree -- Build/package-lock.json`.
 
 ### Problem: "Unit tests failed"
 

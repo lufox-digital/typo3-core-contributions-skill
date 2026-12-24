@@ -79,6 +79,8 @@ check "and is named without findings, next to the readable one" \
 
 bash "$FEEDBACK" >/dev/null 2>&1; check "no change named" 2 "$?"
 bash "$FEEDBACK" abc >/dev/null 2>&1; check "a change that is no number" 2 "$?"
+bash "$FEEDBACK" 092025 >/dev/null 2>&1; check "a change with a leading zero" 2 "$?"
+if [[ -w /dev/full ]]; then bash "$FEEDBACK" 92025 >/dev/full 2>/dev/null; check "an output that cannot be written" 1 "$?"; fi
 bash "$FEEDBACK" --self >/dev/null 2>&1; check "--self without a name" 2 "$?"
 
 exit "$fail"

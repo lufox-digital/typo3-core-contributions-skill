@@ -295,6 +295,7 @@ git commit --amend
 # From Gerrit, not from origin: origin is the GitHub mirror, which has no refs/changes
 git fetch https://review.typo3.org/Packages/TYPO3.CMS.git refs/changes/XX/NNNNN/N   # N = latest patchset number
 # XX = last two digits of the change, for example refs/changes/20/92020/3
+# A private change needs your SSH login: ssh://<user>@review.typo3.org:29418/Packages/TYPO3.CMS
 
 # 2. Check reviewer's message
 git log -1 --format="%B" FETCH_HEAD

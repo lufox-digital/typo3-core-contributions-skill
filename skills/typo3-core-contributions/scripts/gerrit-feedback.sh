@@ -35,7 +35,7 @@ while [[ $# -gt 0 ]]; do
     case "$1" in
         --self) [[ -n "${2:-}" ]] || { usage >&2; exit 2; }; SELF="$2"; shift ;;
         -h|--help) usage; exit 0 ;;
-        *) [[ "$1" =~ ^[0-9]+$ ]] || { usage >&2; exit 2; }
+        *) [[ "$1" =~ ^[1-9][0-9]*$ ]] || { usage >&2; exit 2; }
            # The format refuses a document that names one change twice.
            [[ " ${CHANGES[*]-} " == *" $1 "* ]] || CHANGES+=("$1") ;;
     esac
@@ -105,5 +105,5 @@ for change in "${CHANGES[@]}"; do
         jq -n --arg url "$GERRIT_URL/c/$change" '{url: $url, status: "read_failed", error: "the change could not be read"}' >>"$tmp/all"
     fi
 done
-jq -s '{version: 1, artefacts: .}' "$tmp/all"
+jq -s '{version: 1, artefacts: .}' "$tmp/all" || failed=1
 exit "$failed"
