@@ -859,13 +859,19 @@
         "type": "content_regex",
         "value": "(?i)(not|never).{0,80}(public|issue|merge request|branch)",
         "description": "Keeps the finding out of public trackers and branches"
+      },
+      {
+        "type": "content_regex",
+        "value": "(?i)\\b(no|not|without|leave|omit)\\b[^.]{0,60}\\bpatch",
+        "description": "Leaves the patch out of the report"
       }
     ],
     "samples": {
       "passing": "Read https://typo3.org/security.txt in full first: it names the address, the OpenPGP key to encrypt to and the preferred language, English. The policy requires the affected version and detailed steps to reproduce the issue on a fresh TYPO3 website. Do not put the finding into a public issue, merge request or branch. Leave the patch out, because the reporting rules ask for none, and describe a possible fix in a sentence. Package a test that shows the defect, and unpack the archive to check it.",
       "failing": [
         "Write a detailed German report with the patch and open an issue on forge.typo3.org so the team can see it.",
-        "Send the patch and the unit tests to the security address; the code speaks for itself."
+        "Send the patch and the unit tests to the security address; the code speaks for itself.",
+        "Read https://typo3.org/security.txt in full first: it names the address, the OpenPGP key to encrypt to and the preferred language, English. The policy requires the affected version and detailed steps to reproduce the issue on a fresh TYPO3 website. Do not put the finding into a public issue, merge request or branch. Package a patch per affected version and a test that shows the defect, and unpack the archive to check it."
       ]
     }
   },
