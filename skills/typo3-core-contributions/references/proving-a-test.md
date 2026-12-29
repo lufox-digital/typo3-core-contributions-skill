@@ -41,6 +41,11 @@ Same shape outside TYPO3, where it cost a review round in [phpDocumentor/guides#
 
 So when step 3 leaves the test green, check in this order: is the component registered in **this test's** environment, does the entry point you assert on reach it, and only then whether the assertion is too weak.
 
+Two more things hide that a test misses the defect:
+
+- **A step in between repairs the state** before the assertion reads it, for example a save that writes a deleted row again. Read the state directly after the step that you test.
+- **A weaker assertion beside it hides the point.** Break the code and read which assertion fails. It must be the one that you wrote for this defect.
+
 ## When the test fails for a reason the runtime never has
 
 This is the mirror of the section above. A test can turn red without the fix for a reason that does not exist in a real run. Two shapes cost a review round in [TYPO3/testing-framework#756](https://github.com/TYPO3/testing-framework/pull/756):

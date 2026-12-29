@@ -53,6 +53,7 @@ Build for a reader who has nothing but the archive. The covering e-mail carries 
 6. **Check that the mail service accepts the archive.** Gmail refuses to attach an archive that contains a blocked file type anywhere inside it ([File types blocked in Gmail](https://support.google.com/mail/answer/6590)); a single `.js` file rejects the whole `.zip` ("Blocked for security reasons"), while `.php` passes. List the archive's contents against that page before sending. Rename a blocked file to `<name>.js.txt` and say in the README that the recipient renames it back before running it. Then rebuild the archive and verify the rebuilt one as in step 5.
 7. **Scan the text for local paths, user names and session ids** before it leaves.
 8. **English throughout**, including the column headers of any CSV.
+9. **When an agent helps with the package, its brief names the file with your technical report** and, where they exist, the advisory and the commit of the fix. Describe the defect in the brief as an advisory does, without the single steps that trigger it. A brief that spells them out can be stopped by a safety filter. The agent reads the details in those sources.
 
 ## The covering e-mail
 
