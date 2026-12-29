@@ -349,14 +349,13 @@ Based on observed patterns:
 
 ### Situation 4: "Scope changed from 'main + 13.4' to 'main only'"
 
-**Response**: Backport complexity discovered during review. Common pattern.
+**Response**: The branches of a patch are the decision of the maintainers. A remark such as "out of scope for 13.4" is an opinion, and "create the backports first" is work that a maintainer can do in Gerrit (cherry-pick, edit of `Releases:`).
 
 **Action**:
-1. Update commit message (Releases: main)
-2. Update Forge issue target version
-3. Don't argue - backporting is complex
-4. Focus on getting main merged first
-5. Backport can be separate patch later
+1. An agent reports the remark to the author of the patch as what it is. It does not change `Releases:` or the Forge target version on its own
+2. Change them when a maintainer decides it or asks you to, not for each opinion
+3. Focus on getting main merged first
+4. A backport can be a separate patch later
 
 ### Situation 5: "Reviewer questions a test fixture value"
 

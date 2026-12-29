@@ -76,6 +76,9 @@ git config user.email "your-registered@email.com"     # future commits
 git commit --amend --reset-author --no-edit           # fix: both fields
 ```
 
+If you sign your commits, add `-S` to each amend: without it, the amended commit
+has no signature unless `commit.gpgsign` is set.
+
 Keeping the original author but fixing only the committer:
 
 ```bash
