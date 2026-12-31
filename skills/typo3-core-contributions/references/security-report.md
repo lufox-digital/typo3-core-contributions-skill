@@ -21,6 +21,7 @@ Load this before building anything for a report. The team's own pages decide cha
 - The team triages a high volume and **explicitly flags AI-generated reports** as the thing that slows them down. Keep every report terse and reproduced, and do not send status inquiries while a case is open — the acknowledgement already states the timeline.
 - When the finding belongs to a case you already opened, **reply inside that e-mail thread** and leave the `[Ticket#…]` subject intact, so everything stays one OTRS ticket; a new subject opens a second ticket and splits the case.
 - Do not put the finding into a public branch, merge request or issue (`t3o-gitlab-workflow.md`, "Security findings do not go through git.typo3.org").
+- While a report to the security team is planned and not sent, do not open a public pull request on the code path of the finding in your own repository, and hold back one that is open as far as possible: push nothing more to it and request no review. A review bot can describe the finding there in public. This hold ends when the human reporter decides that the finding does not go to the security team. After the report is sent, the rule before this one still holds for every change that shows the finding.
 
 ## The reporting rules
 
