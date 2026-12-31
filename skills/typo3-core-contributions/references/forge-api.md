@@ -383,6 +383,12 @@ Choose most specific category:
 - **Could have (5)**: Nice-to-have features, minor improvements
 - **Nice to have (2)**: Low priority, future considerations
 
+## Before You File: Read Rejected Issues and Abandoned Changes Too
+
+Search by the symptom that a user sees ("image disappears"), not only by class and method names, and leave closed and rejected issues in the result. For each near hit, read its Gerrit change as well, also an abandoned one: `https://review.typo3.org/q/message:NNNNN`. The review comments say why the earlier attempt stopped.
+
+Example: a search for the method name found nothing for a preview that moved the original image away. The symptom led to [#106212](https://forge.typo3.org/issues/106212) with the status Rejected, which describes the same loss under another condition, and to its abandoned change [88280](https://review.typo3.org/c/Packages/TYPO3.CMS/+/88280). Name such an issue in the report and say what is different. Otherwise a reviewer can take the new issue for a duplicate.
+
 ## After the Issue Is Filed
 
 An issue is the start of the work. For each issue you file, do one of these and say which in the report:
