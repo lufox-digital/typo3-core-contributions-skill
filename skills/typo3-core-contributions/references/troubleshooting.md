@@ -294,6 +294,18 @@ The accepted values follow the branch — on `main` today 8.5 (default) and 8.6.
 `./Build/Scripts/runTests.sh -h` lists what the checked-out branch supports;
 passing a version outside that set is rejected rather than silently ignored.
 
+### Problem: "Unable to determine path to entry script"
+
+```
+Unable to determine path to entry script. Please check your path or set an environment variable 'TYPO3_PATH_ROOT' to your root path.
+```
+
+`runTests.sh -s functional` stops with this message before the first test when `index.php` is missing in the root of the worktree. `composer install` generates this file and `bin/`. Git ignores both, so a new worktree has neither, and copying `vendor/` and `bin/` from another checkout leaves `index.php` out. Install the dependencies in the new worktree:
+
+```bash
+./Build/Scripts/runTests.sh -s composer -- install
+```
+
 ### Problem: "Multiple jobs failed — which do I fix first?"
 
 All of them, in **one** patchset. Gerrit reviews patchsets, not commits: three

@@ -77,6 +77,15 @@ Before pushing such a patch:
 
 When the output goes into a review reply, paste it unchanged. `--colors=never` keeps escape codes out, and a run with the database image already pulled keeps Docker's download lines out, so nothing needs removing afterwards.
 
+## A test that needs a file storage of its own
+
+A defect in the File Abstraction Layer often shows only with a second storage, a symlinked storage folder or a processing folder in another storage. The storage `fileadmin` of the test instance does not reach such a case. How a functional test adds a storage depends on the branch:
+
+- **`main`:** storages are defined in `config/system/file-storages.yaml`. Write them with `FileStorageConfigurationWriter::apply()`, for example with the key `processingFolder` set to `2:/_processed_/`. `StorageRepository::createLocalStorage()` is deprecated there. In a test instance the file is below `typo3conf/`, so delete `Environment::getConfigPath() . '/system/file-storages.yaml'` in `tearDown()`: all tests of a class share one instance folder.
+- **14.3 and 13.4:** storages are rows of `sys_file_storage`. Call `StorageRepository::findAll()` first, because it creates the default storage with uid 1. Then call `createLocalStorage()`, and set other fields such as `processingfolder` with a database update before the first `findByUid()`.
+
+Put a control beside the special case: the same file in a normal storage. It shows whether the defect depends on the storage at all.
+
 ## Counting occurrences for the report
 
 `grep -r` in a tree where the suite has run counts generated output as if it were source — `var/`, `typo3temp/`, `.Build/`, and every fixture's own output directory. `git grep` sees tracked files only. Any number that lands in a commit message or a review reply has to come from the tracked tree: a count taken from a post-run worktree was wrong by four, went into a public review comment, and had to be corrected afterwards.
